@@ -229,6 +229,18 @@ h1{font-size:clamp(38px,4.3vw,60px);font-weight:700;letter-spacing:-.04em;line-h
 .fmeta-card code{font-size:12.5px;color:var(--ink);background:var(--soft);padding:1px 5px;border-radius:4px}
 @media(max-width:870px){.fmeta{grid-template-columns:1fr}}
 
+/* 使用指南三层卡片 */
+.usage{background:var(--soft);padding-block:68px 72px;border-block:1px solid #d7e5e3}
+.usage-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.ucard{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.ucard-tag{font-size:12.5px;font-weight:700;color:var(--p);letter-spacing:.02em}
+.ucard h3{font-size:20px;font-weight:680}
+.ucard p{font-size:15px;line-height:1.68;color:var(--muted)}
+.uex{display:grid;gap:8px}
+.ucmd{font:13px/1.6 var(--mono);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:9px 11px;overflow-wrap:anywhere}
+.ucard-foot{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--muted);line-height:1.6}
+@media(max-width:960px){.usage-grid{grid-template-columns:1fr}}
+
 /* 第四屏：开发实录 */
 .story{background:#103639;color:#fff;padding:66px 0 70px}
 .story-grid{display:grid;grid-template-columns:.95fr 1.05fr;align-items:start;gap:7%}
@@ -374,7 +386,7 @@ details p{margin-top:14px;font-size:15.5px;max-width:64em}
 <a class="wordmark" href="#intro" aria-label="DualScholar 1.3.1 首页">
 <svg viewBox="0 0 46 42" aria-hidden="true"><path d="M6 20V12c0-3 2-5 5-5h26m-7-5 7 5-7 6" stroke="#2554c7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 22v8c0 3-2 5-5 5H9m7 5-7-5 7-6" stroke="#007362" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 19 6 6 10-12" stroke="#102f34" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
 DualScholar <small>v1.3.1</small></a>
-<nav aria-label="项目导航"><a href="#strengths">各自优势</a><a href="#modes">四种模式</a><a href="#review">开发实录</a><a href="#start">使用条件</a><a class="gh-pill" href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer">GitHub · MIT</a><button class="copy" data-copy="brief" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制简介</button></nav>
+<nav aria-label="项目导航"><a href="#strengths">各自优势</a><a href="#modes">四种模式</a><a href="#usage">使用指南</a><a href="#review">开发实录</a><a href="#start">使用条件</a><a class="gh-pill" href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer">GitHub · MIT</a><button class="copy" data-copy="brief" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制简介</button></nav>
 </div>
 </header>
 
@@ -383,7 +395,7 @@ DualScholar <small>v1.3.1</small></a>
 <div class="hero-grid">
 <div class="intro">
 <h1>GPT 和 Gemini，各展所长、优势互补</h1>
-<p class="lead">DualScholar 是运行在 Orca 里的双模型协作 Skill。让擅长长资料全局与自然成文的 Gemini，和擅长严密逻辑与精确编码的 GPT 双向配合——留在熟悉的主对话里输入 <code>$dualscholar</code>，谁主创由你决定。</p>
+<p class="lead">DualScholar 是运行在 Orca 里的双模型协作 Skill。让擅长长资料全局与自然成文的 Gemini，和擅长严密逻辑与精确编码的 GPT 双向配合——<strong>平时只输入 <code>$dualscholar</code> 加任务即自动进入 Auto 协作</strong>，也支持按需指定模式、主创与模型推理等级。</p>
 <div class="legend" aria-label="模型颜色图例">
   <span><i class="dot g" aria-hidden="true"></i>蓝色代表 Gemini</span>
   <span><i class="dot p" aria-hidden="true"></i>绿色代表 GPT</span>
@@ -562,6 +574,52 @@ DualScholar <small>v1.3.1</small></a>
 </div>
 </section>
 
+<section class="usage" id="usage">
+<div class="wrap">
+  <div class="section-head">
+    <h2 class="section-title">怎么用？平时直接发任务就行，需要时再精细控制</h2>
+    <p>不需要每次手写“让谁主笔、让谁复核”。只引用 <code>$dualscholar</code>（或 <code>/dualscholar</code>）加任务就是 Auto 自动协作；想选特定模式或调整模型与推理等级，再按需补一句。</p>
+  </div>
+  <div class="usage-grid">
+    <article class="ucard">
+      <span class="ucard-tag">第一层 · 日常最常用</span>
+      <h3>直接发任务（默认 Auto）</h3>
+      <p>不用操心分工。只带触发词提出你的自然语言任务，系统会自动按目标与依赖挑选最合适的互补模式。</p>
+      <div class="uex">
+        <div class="ucmd">$dualscholar 帮我梳理这批文献的核心分歧，写一份结构化综述。</div>
+        <div class="ucmd">$dualscholar 重构这个模块，核对边界条件并补齐单元测试。</div>
+        <div class="ucmd">$dualscholar 先给分工建议，不派发。</div>
+      </div>
+      <div class="ucard-foot">普通聊天不点名不会触发；明确只要单方或纯错字排版时自动豁免。</div>
+    </article>
+
+    <article class="ucard">
+      <span class="ucard-tag">第二层 · 按需控制流程</span>
+      <h3>手动指定模式与主创</h3>
+      <p>对流程有明确想法时，在任务里顺口点名 <code>Relay</code> / <code>Parallel</code> / <code>Challenge</code> 或指定哪一方主笔即可。</p>
+      <div class="uex">
+        <div class="ucmd">$dualscholar 用 Relay 复核，查这段初稿的分母和逻辑漏洞，保留原语风。</div>
+        <div class="ucmd">$dualscholar 用 Parallel 互补并行，实现该接口并同步设计边界测试。</div>
+        <div class="ucmd">$dualscholar 用 Challenge 交叉质询，核实这组数据能否证明因果。</div>
+      </div>
+      <div class="ucard-foot">角色自由互换：任何窗口都可点名“由 Gemini 主笔”或“由 GPT 主笔”。</div>
+    </article>
+
+    <article class="ucard">
+      <span class="ucard-tag">第三层 · 自由选模型与档位</span>
+      <h3>模型目录、临时指定与默认偏好</h3>
+      <p>支持查看本机目录、单轮临时换型号与推理等级，或分别保存 GPT / Gemini 的个人默认搭档。</p>
+      <div class="uex">
+        <div class="ucmd">$dualscholar 查看可用模型和推理档位</div>
+        <div class="ucmd">$dualscholar 本次搭档用 &lt;MODEL_NAME&gt;，推理等级 high，帮我复核推导。</div>
+        <div class="ucmd">$dualscholar 把我的默认 GPT 搭档设为 &lt;MODEL_NAME&gt;，推理等级 high。</div>
+      </div>
+      <div class="ucard-foot"><strong>规则：</strong>主窗口模型按钮不变；同侧新助手沿用主窗口当前设置；对侧按「本轮临时指定 → 个人默认偏好 → 提供方默认」生效，临时换型号不继承旧档位。</div>
+    </article>
+  </div>
+</div>
+</section>
+
 <section class="story" id="review">
 <div class="wrap story-grid">
 <div>
@@ -731,7 +789,7 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         '<strong>接口已定做模块：</strong>“按接口写风洞动压函数并设计测试” → 自动选 <strong>Parallel · 互补并行</strong>，GPT 写实现、Gemini 独立设计边界测试，主会话合并实测。',
         '<strong>长报告转脚本：</strong>“读 20 页实验报告并写误差分析代码” → 自动选 <strong>Relay · 分工接力</strong>，Gemini 提取参数与单位，GPT 编写并自测脚本。'
       ],
-      cmd:'$dualscholar 按统一接口实现风洞动压换算函数并准备边界测试，自动选择最合适的协作方式并由主会话合并实测。'
+      cmd:'$dualscholar 按这个接口实现风洞动压换算函数并补齐边界测试。'
     };
   }
 
