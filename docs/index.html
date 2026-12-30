@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DualScholar 1.3.1 · 充分发挥 GPT 与 Gemini 各自优势，实现优势互补</title>
+<meta name="description" content="从 Orca 的 GPT 或 Gemini 主会话发起，充分发挥两个模型各自优势实现互补，体验 Auto 自动判断、Relay 接力复核、Parallel 互补并行与独立验算、Challenge 交叉质询。">
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#102f34;
+  --muted:#485f64;
+  --line:#cadbd9;
+  --soft:#eef5f4;
+  --g:#2554c7;
+  --g-soft:#eef3fd;
+  --g-line:#b9cbf6;
+  --p:#007362;
+  --p-soft:#eaf6f3;
+  --p-line:#b2dcd3;
+  --mid:#53389e;
+  --mid-soft:#f3f0fb;
+  --mid-line:#cbc0ea;
+  --edit:#ac412e;
+  --amber:#9a4a06;
+  --amber-soft:#fdf5ec;
+  --amber-line:#ebd0b0;
+  --paper:#ffffff;
+  --sans:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --mono:Menlo,Consolas,"SFMono-Regular",monospace;
+}
+html{scroll-padding-top:26px}
+body{margin:0;color:var(--ink);background:#fcfdfc;font:16px/1.7 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+p,h1,h2,h3,h4,ol,ul,figure{margin:0}
+h1,h2,h3,h4{line-height:1.26;text-wrap:balance}
+p,li,td,th{overflow-wrap:anywhere;text-wrap:pretty}
+button{appearance:none;border:0;font:inherit;color:inherit;cursor:pointer;background:transparent;padding:0;line-height:1.4}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #ed9145;outline-offset:4px}
+button:active{transform:translateY(1px)}
+svg{display:block}
+code{font:.92em var(--mono)}
+.wrap{width:min(1160px,90vw);margin-inline:auto}
+
+/* 顶栏 */
+header{background:#fcfdfc;border-bottom:1px solid var(--line)}
+.head,.wordmark,nav,.action,.copy,.section-head,.switch,.selection,.bar,.tip,.prooflabel,.track,.check,.footer,.link,.legend{display:flex;align-items:center}
+.head,.section-head,.bar,.prooflabel,.footer{justify-content:space-between}
+.head{min-height:76px;gap:22px}
+.wordmark{gap:10px;line-height:1;font-size:24px;font-weight:720;letter-spacing:-.04em;white-space:nowrap}
+.wordmark svg{width:37px;height:36px}
+.wordmark small{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--muted);margin:4px 0 0 2px}
+nav{gap:clamp(16px,2.4vw,32px);font-size:15px;font-weight:560}
+nav a:hover,.link:hover,.copy:hover{text-decoration:underline;text-underline-offset:5px}
+.copy,.action,.link{gap:8px;font-size:14px;font-weight:600;justify-content:center}
+.copy svg,.action svg,.link svg{width:17px;height:17px;flex:none}
+.copy{color:var(--p)}
+.link{min-height:42px}
+
+/* 首屏 */
+.hero{padding-block:clamp(46px,5.2vw,74px) 44px}
+.hero-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(32px,4.8vw,68px);align-items:center}
+.intro{max-width:500px}
+h1{font-size:clamp(38px,4.3vw,60px);font-weight:700;letter-spacing:-.04em;line-height:1.18}
+.lead{font-size:16px;line-height:1.78;color:var(--muted);margin-block:20px 22px;max-width:31em}
+.lead code{color:var(--ink);font-weight:650}
+.legend{gap:16px;font-size:14px;color:var(--muted);margin-bottom:18px;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.g{background:var(--g)}
+.dot.p{background:var(--p)}
+
+.controls{max-width:400px;display:grid;gap:12px}
+.selection{gap:14px;justify-content:space-between}
+.selection strong{font-size:16px;font-weight:620;white-space:nowrap}
+.selection small{margin-left:10px;color:var(--muted);font-size:13.5px;white-space:nowrap}
+.switch{width:198px;background:#e7efee;gap:4px;border-radius:10px;padding:4px}
+.switch button{flex:1;min-height:40px;font-weight:620;font-size:15px;border-radius:7px;transition:background-color 160ms ease-out,color 160ms ease-out}
+.switch button:hover{box-shadow:inset 0 0 0 1px #879e9b}
+.switch button[aria-pressed=true]{color:#fff;background:var(--person)}
+[data-who=g]{--person:var(--g)}
+[data-who=p]{--person:var(--p)}
+
+.stage{isolation:isolate;position:relative;margin:2px 8px 10px 0}
+.stage:before,.stage:after{content:"";position:absolute;inset:2px 4px 0;z-index:-2;border-radius:6px 16px 16px 6px;transform:rotate(2.1deg) translate(4px,6px);background:#d6e3fd}
+.stage:after{z-index:-3;transform:rotate(-2.3deg) translate(-5px,1px);background:#b5e3d8}
+.sheet{background:var(--paper);padding:24px 28px 25px;border:1px solid #b8ceca;border-left:5px solid var(--person);border-radius:6px 14px 14px 6px;box-shadow:0 8px 32px rgba(23,71,53,.06)}
+.prooflabel{color:var(--muted);font-size:13.5px;gap:14px;flex-wrap:wrap}
+.prooflabel strong{color:var(--ink);font-weight:650}
+
+.path{margin-block:16px 18px;padding-block:14px;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;border-block:1px dashed var(--line);gap:6px}
+.pnode{text-align:center;padding:6px 4px;border-radius:8px}
+.pnode[data-who=g]{background:var(--g-soft)}
+.pnode[data-who=p]{background:var(--p-soft)}
+.pnode b,.pnode span,.pnode small{display:block}
+.pnode b{color:var(--person);font-size:16px;font-weight:700;line-height:1.25}
+.pnode span{font-size:13.5px;font-weight:600;color:var(--ink);margin-top:2px}
+.pnode small{font-size:13px;color:var(--muted);margin-top:2px}
+.parr{display:flex;flex-direction:column;align-items:center;gap:2px;color:#668481;font-size:13px}
+.parr svg{width:28px;height:12px}
+
+.result h2{font-size:clamp(21px,1.7vw,25px);font-weight:680;line-height:1.35}
+.given{font-size:16px;line-height:1.65;color:var(--muted);margin-top:6px}
+.facts{display:grid;grid-template-columns:1fr 1fr;margin-block:14px 16px;gap:18px}
+.fact{padding-top:10px;border-top:1px solid var(--line)}
+.fact small{font-size:13.5px;color:var(--muted)}
+.fact div{display:flex;align-items:baseline;flex-wrap:wrap;line-height:1.25;gap:4px 12px;margin-top:3px}
+.fact del,.fact .before{color:var(--muted);font-size:15px}
+.fact del{text-decoration:line-through 2px var(--edit)}
+.fact strong{color:var(--person);font-size:25px;font-weight:700}
+.tip{gap:8px;align-items:flex-start;font-size:15px;line-height:1.65}
+.tip svg{width:18px;flex:none;margin-top:4px;color:var(--p)}
+
+.bar{margin-top:36px;padding:18px 22px;gap:20px;background:var(--soft);border-radius:14px}
+.bar p{font-size:15px;line-height:1.75;flex:1}
+.bar code{font-weight:650;color:var(--p);margin-right:6px}
+.action{background:var(--ink);color:#fff;border-radius:10px;padding:12px 18px;min-height:44px;white-space:nowrap;transition:background-color 160ms ease-out}
+.action:hover{background:#07564f}
+.caption{font-size:13.5px;color:var(--muted);text-align:right;line-height:1.6;margin-top:10px}
+
+/* 通用版面标题 */
+.section-title{font-size:clamp(28px,2.55vw,38px);font-weight:680;letter-spacing:-.03em;line-height:1.32}
+.section-head{gap:24px;margin-bottom:28px;align-items:flex-end;flex-wrap:wrap}
+.section-head p{max-width:37em;font-size:16px;color:var(--muted)}
+
+/* 第二屏（新增）：Gemini 与 GPT 各自优势（为四种模式做铺垫） */
+.strengths{background:var(--soft);padding-block:70px 74px;border-block:1px solid #d7e5e3}
+.model-pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.mcol{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px 26px;display:flex;flex-direction:column;gap:16px}
+.mcol.gem{border-top:5px solid var(--g)}
+.mcol.gpt{border-top:5px solid var(--p)}
+.mcol-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.mcol-head h3{font-size:22px;font-weight:700}
+.mcol.gem .mcol-head h3{color:var(--g)}
+.mcol.gpt .mcol-head h3{color:var(--p)}
+.mcol-head span{font-size:14px;font-weight:600;color:var(--muted)}
+
+.mlist{list-style:none;padding:0;display:grid;gap:13px}
+.mlist li{font-size:16px;line-height:1.68;color:#1d373a}
+.mlist strong{color:var(--ink);font-weight:650}
+
+.mfit{margin-top:auto;padding-top:13px;border-top:1px dashed var(--line);font-size:14.5px;line-height:1.65;color:var(--muted)}
+.mfit strong{color:var(--ink);font-weight:640}
+
+.bridge{margin-top:24px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 24px}
+.bridge h3{font-size:18px;font-weight:660;margin-bottom:12px}
+.bridge-table{width:100%;border-collapse:collapse;font-size:15px}
+.bridge-table th,.bridge-table td{text-align:left;padding:11px 12px;border-top:1px solid var(--line);vertical-align:top;line-height:1.6}
+.bridge-table th{border-top:0;padding-top:2px;font-size:13.5px;color:var(--muted);font-weight:640}
+.bridge-table td strong{font-weight:650;color:var(--ink)}
+.bridge-note{margin-top:12px;font-size:14px;color:var(--muted)}
+
+/* 第三屏：四种协作模式（保留官方名称） */
+.modes,.record{padding-block:72px 76px}
+.flow-workbench{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px 24px 24px}
+.flow-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.flow-tabs{display:inline-flex;flex-wrap:wrap;background:#e7efee;padding:4px;border-radius:11px;gap:4px}
+.flow-tab{padding:9px 15px;border-radius:8px;font-size:15px;font-weight:620;color:var(--muted);transition:background-color 160ms ease-out,color 160ms ease-out}
+.flow-tab:hover{color:var(--ink)}
+.flow-tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.flow-tab b{font-weight:700;margin-right:5px}
+
+.flow-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sub-tabs{display:inline-flex;background:var(--soft);padding:3px;border-radius:9px;gap:3px;border:1px solid var(--line)}
+.sub-tabs[hidden]{display:none}
+.sub-tab{padding:6px 12px;border-radius:6px;font-size:13.5px;font-weight:620;color:var(--muted);transition:background-color 160ms ease-out,color 160ms ease-out}
+.sub-tab[aria-pressed="true"]{background:var(--p);color:#fff}
+
+.swap-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:9px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:620;transition:background-color 160ms ease-out}
+.swap-btn:hover{background:#dfecea}
+
+.flow-intro{margin:18px 0}
+.flow-intro h3{font-size:22px;font-weight:680;line-height:1.35}
+.flow-intro p{margin-top:6px;font-size:16px;color:var(--muted);max-width:52em}
+
+.flow-linear{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.flow-split{display:grid;grid-template-columns:.88fr auto 1.12fr;gap:12px;align-items:center}
+.flow-parallel{display:grid;grid-template-columns:.82fr auto 1.15fr auto .95fr;gap:10px;align-items:center}
+.flow-stack{display:grid;gap:12px}
+
+.fstep{border-radius:12px;padding:16px;border:1.5px solid var(--line);background:#fbfdfd;display:flex;flex-direction:column;gap:8px}
+.fstep.gem{background:var(--g-soft);border-color:var(--g-line)}
+.fstep.gpt{background:var(--p-soft);border-color:var(--p-line)}
+.fstep.mid{background:var(--mid-soft);border-color:var(--mid-line)}
+.fstep.amber{background:var(--amber-soft);border-color:var(--amber-line)}
+
+.fstep-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fwho{font-size:13.5px;font-weight:700;letter-spacing:.01em}
+.fstep.gem .fwho{color:var(--g)}
+.fstep.gpt .fwho{color:var(--p)}
+.fstep.mid .fwho{color:var(--mid)}
+.fstep.amber .fwho{color:var(--amber)}
+.fnum{font-size:13px;font-weight:600;color:var(--muted)}
+
+.fstep h4{font-size:17px;font-weight:660;line-height:1.36}
+.fgood{font-size:13.5px;font-weight:620;color:var(--ink);padding-top:6px;margin-top:auto;border-top:1px solid rgba(16,47,52,.12)}
+.fstep p{font-size:15px;line-height:1.62;color:#233d40}
+
+.fconn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:86px;text-align:center;padding:4px 2px}
+.fconn span{font-size:13px;line-height:1.4;color:var(--muted);max-width:124px;font-weight:550}
+.fconn svg{width:36px;height:16px;color:#5c7a77}
+
+.fguard{margin-top:12px;padding:11px 15px;border-radius:10px;background:var(--amber-soft);border-left:4px solid var(--amber);font-size:14.5px;color:var(--ink)}
+
+.fexample{margin-top:18px;padding:16px 18px;border-radius:12px;background:var(--soft);display:grid;gap:8px}
+.fexample h4{font-size:16px;font-weight:660;color:var(--ink)}
+.fexample ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15.5px;line-height:1.68;color:#1d373a}
+
+.fprompt{margin-top:16px;padding-top:15px;border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.fprompt p{font-size:14.5px;line-height:1.7;flex:1}
+.fprompt code{font-weight:650;color:var(--p)}
+.fprompt button{white-space:nowrap;min-height:36px}
+
+/* 顶部一键安装条与 V1.3.1 透明展示条 */
+.install-strip{margin-top:18px;padding:14px 18px;border-radius:14px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.install-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.install-tabs{display:inline-flex;background:#e7efee;padding:3px;border-radius:8px;gap:3px}
+.install-tab{padding:5px 11px;border-radius:6px;font-size:13px;font-weight:640;color:var(--muted)}
+.install-tab[aria-pressed="true"]{background:var(--ink);color:#fff}
+.install-cmd{font:13.5px/1.5 var(--mono);color:var(--ink);background:var(--soft);padding:7px 12px;border-radius:8px;border:1px solid var(--line);overflow-wrap:anywhere;flex:1;min-width:240px}
+.install-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gh-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:620;color:var(--ink)}
+.gh-pill:hover{background:#dfecea}
+
+.fmeta{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fmeta-card{padding:11px 13px;border-radius:10px;background:#fbfdfd;border:1px solid var(--line);font-size:13.5px;line-height:1.58}
+.fmeta-card b{display:block;font-size:12px;letter-spacing:.02em;color:var(--muted);margin-bottom:4px}
+.fmeta-card code{font-size:12.5px;color:var(--ink);background:var(--soft);padding:1px 5px;border-radius:4px}
+@media(max-width:870px){.fmeta{grid-template-columns:1fr}}
+
+/* 第四屏：开发实录 */
+.story{background:#103639;color:#fff;padding:66px 0 70px}
+.story-grid{display:grid;grid-template-columns:.95fr 1.05fr;align-items:start;gap:7%}
+.story p{margin-top:15px;color:#d7e9e6;font-size:16px;line-height:1.8}
+.check{gap:20px;margin-top:26px;flex-wrap:wrap}
+.check > div{display:grid;gap:8px}
+.check span{font-size:14px;color:#d7e9e6}
+.check > svg{width:38px;align-self:flex-end;margin-bottom:14px;color:#8baead}
+.track{gap:7px}
+.track b{color:#ffc4af;font:650 20px/1 var(--mono);display:grid;place-items:center;width:36px;height:36px;border-radius:6px;background:#703e32}
+.track.ok b{color:#b9ffe4;background:#0c6d57}
+.testcmd{margin-top:24px;padding:12px 14px;border-radius:10px;background:#0b282b;border:1px solid #2d5558;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.testcmd code{font-size:13px;color:#d9f3ee;overflow-wrap:anywhere}
+.testcmd button{color:#9ef0dc;font-size:13.5px;font-weight:600;white-space:nowrap}
+.testcmd button:hover{text-decoration:underline;text-underline-offset:4px}
+
+.review{list-style:none;padding:0}
+.review li+li{padding-top:18px;margin-top:18px;border-top:1px solid #35595c}
+.review h3{font-size:18px;font-weight:620}
+.review p{margin-top:6px;line-height:1.68;font-size:15.5px;color:#cde2de}
+
+/* 第五屏：使用条件 */
+.record{background:var(--soft)}
+.record-body{display:grid;grid-template-columns:1fr 1fr;gap:6%}
+.record h3{font-size:20px;font-weight:650;margin:6px 0 12px}
+.record p{color:#2c484b;font-size:16px;line-height:1.8}
+.record p+p{margin-top:12px}
+.record code{font-size:14.5px;font-weight:600;color:var(--ink)}
+details{margin-top:30px;border-top:1px solid #bacfcc;padding-top:18px}
+summary{cursor:pointer;font-weight:640;font-size:16px;width:fit-content}
+details p{margin-top:14px;font-size:15.5px;max-width:64em}
+
+/* 页脚与提示 */
+.footer{padding-block:26px;gap:22px;flex-wrap:wrap}
+.footer p{font-size:14.5px;color:var(--muted)}
+.footbuttons{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+#msg{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;pointer-events:none;z-index:5;font-size:14px;max-width:90vw;width:max-content}
+#msg:empty{display:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.no-js,.print-only{display:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{transition:none!important;animation:none!important}
+}
+
+@media(max-width:1050px){
+  .wrap{width:92vw}
+  .sheet{padding:20px 22px}
+  .hero-grid{gap:4%;grid-template-columns:.92fr 1.08fr}
+  .switch{width:176px}
+  .flow-linear,.flow-parallel{grid-template-columns:1fr}
+  .fconn{flex-direction:row;min-width:0;padding:2px 0}
+  .fconn span{max-width:none}
+  .fconn svg{transform:rotate(90deg);width:24px}
+}
+
+@media(max-width:870px){
+  .wrap{max-width:700px;width:90vw}
+  .head{min-height:68px}
+  .head nav a{display:none}
+  .hero{padding-block:40px 32px}
+  .hero-grid,.model-pair,.story-grid,.record-body,.flow-split{grid-template-columns:1fr;gap:26px}
+  .intro{max-width:none}
+  .controls{display:flex;gap:20px;max-width:none}
+  .selection{flex:1;flex-direction:column;align-items:flex-start;gap:6px}
+  .selection small{margin-left:0}
+  .switch{width:100%}
+  .stage{margin:2px 6px 0}
+  .strengths,.story,.record,.modes{padding-block:48px}
+  .section-head{display:block;margin-bottom:22px}
+  .section-head p{margin-top:10px}
+  .flow-workbench{padding:18px}
+  .flow-tabs{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}
+  .flow-tab{text-align:center;padding:10px 8px;font-size:14.5px}
+  .flow-actions{width:100%;justify-content:space-between}
+}
+
+@media(max-width:640px){
+  .bridge-table,.bridge-table tbody,.bridge-table tr,.bridge-table td{display:block;width:100%}
+  .bridge-table thead{display:none}
+  .bridge-table tr{padding:12px 0;border-top:1px solid var(--line)}
+  .bridge-table tr:first-child{border-top:0;padding-top:2px}
+  .bridge-table td{border-top:0;padding:3px 0}
+  .bridge-table td[data-label]:before{content:attr(data-label) "：";font-weight:640;color:var(--muted)}
+}
+
+@media(max-width:560px){
+  .wrap{width:90vw}
+  .head{gap:8px;min-height:62px}
+  .wordmark{font-size:20px;gap:6px}
+  .wordmark small{font-size:12px}
+  .wordmark svg{width:31px}
+  .hero{padding-top:30px}
+  h1{font-size:clamp(31px,8.5vw,42px)}
+  .controls{flex-direction:column;gap:12px}
+  .sheet,.mcol,.bridge{padding:18px 16px}
+  .path{grid-template-columns:1fr;gap:6px;text-align:left}
+  .pnode{text-align:left;padding:8px 10px}
+  .parr{flex-direction:row;justify-content:flex-start;padding-left:8px}
+  .parr svg{transform:rotate(90deg);width:20px}
+  .facts{grid-template-columns:1fr;gap:12px}
+  .bar{display:block;padding:16px}
+  .action{margin-top:14px;width:100%}
+  .caption{text-align:left}
+  .flow-tabs{grid-template-columns:1fr 1fr}
+  .flow-tab b{display:block;margin-right:0}
+  .flow-actions{flex-direction:column;align-items:stretch}
+  .sub-tabs{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .sub-tabs[hidden]{display:none}
+  .sub-tab{text-align:center}
+  .swap-btn{width:100%;justify-content:center}
+  .fprompt{display:block}
+  .fprompt button{margin-top:10px}
+  .footbuttons{justify-content:space-between;width:100%}
+}
+
+@media print{
+  body{font-size:10.5pt;background:#fff;color:#102f34}
+  .wrap{width:100%;max-width:none}
+  nav,.action,.copy,.link,.footbuttons,#msg,.caption,.controls,.flow-toolbar,.fprompt,.testcmd button{display:none!important}
+  .hero,.strengths,.story,.modes,.record{padding:16px 0;background:#fff}
+  .story,.story p,.review p,.record,.testcmd,.testcmd code,.track b,.track.ok b{color:#102f34;background:#fff}
+  .track b,.track.ok b,.fstep,.sheet,.mcol,.bridge{border:1px solid #8aa09d}
+  .stage:before,.stage:after,.flow-workbench{display:none}
+  .print-only{display:grid;gap:14px}
+  .p-block{border:1px solid #9ab0ad;border-radius:8px;padding:12px 14px;break-inside:avoid}
+  .p-block h3{font-size:13pt;margin-bottom:4px}
+  .p-block p,.p-block li{font-size:10pt;line-height:1.5}
+  .p-block ul{margin-top:6px;padding-left:18px}
+}
+</style>
+<noscript><style>.no-js{display:grid;gap:14px;margin-top:16px}.controls,.flow-workbench,.action,.copy,.link,.caption{display:none}</style></noscript>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="cc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.6"/><path d="M15 5v-.5A1.5 1.5 0 0 0 13.5 3h-9A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H5"/></g></symbol>
+<symbol id="line" viewBox="0 0 36 16"><path d="M1 8h32m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="correct" viewBox="0 0 20 20"><path d="M2 10l5 5L18 4" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<header>
+<div class="wrap head">
+<a class="wordmark" href="#intro" aria-label="DualScholar 1.3.1 首页">
+<svg viewBox="0 0 46 42" aria-hidden="true"><path d="M6 20V12c0-3 2-5 5-5h26m-7-5 7 5-7 6" stroke="#2554c7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 22v8c0 3-2 5-5 5H9m7 5-7-5 7-6" stroke="#007362" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 19 6 6 10-12" stroke="#102f34" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+DualScholar <small>v1.3.1</small></a>
+<nav aria-label="项目导航"><a href="#strengths">各自优势</a><a href="#modes">四种模式</a><a href="#review">开发实录</a><a href="#start">使用条件</a><a class="gh-pill" href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer">GitHub · MIT</a><button class="copy" data-copy="brief" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制简介</button></nav>
+</div>
+</header>
+
+<main>
+<section class="wrap hero" id="intro">
+<div class="hero-grid">
+<div class="intro">
+<h1>GPT 和 Gemini，各展所长、优势互补</h1>
+<p class="lead">DualScholar 是运行在 Orca 里的双模型协作 Skill。让擅长长资料全局与自然成文的 Gemini，和擅长严密逻辑与精确编码的 GPT 双向配合——留在熟悉的主对话里输入 <code>$dualscholar</code>，谁主创由你决定。</p>
+<div class="legend" aria-label="模型颜色图例">
+  <span><i class="dot g" aria-hidden="true"></i>蓝色代表 Gemini</span>
+  <span><i class="dot p" aria-hidden="true"></i>绿色代表 GPT</span>
+</div>
+<div class="controls" aria-label="选择接力分工">
+<div class="selection"><div id="hlabel"><strong>主会话</strong><small>发起与交付</small></div>
+<div class="switch" role="group" aria-labelledby="hlabel" data-for="host"><button data-who="g" aria-pressed="true" type="button">Gemini</button><button data-who="p" aria-pressed="false" type="button">GPT</button></div></div>
+<div class="selection"><div id="alabel"><strong>主创</strong><small>写作与定稿</small></div>
+<div class="switch" role="group" aria-labelledby="alabel" data-for="author"><button data-who="g" aria-pressed="true" type="button">Gemini</button><button data-who="p" aria-pressed="false" type="button">GPT</button></div></div>
+</div>
+</div>
+
+<div class="stage">
+<article class="sheet" data-who="g" aria-label="真机案例演示">
+<div class="prooflabel"><strong id="section">初稿复核</strong><span>30 秒免文件自测样例（复杂科研与代码流程见下屏）</span></div>
+<div class="path" id="path"></div>
+<div class="result">
+<h2 id="title"></h2>
+<p class="given" id="given"></p>
+<div class="facts" id="facts"></div>
+<div class="tip"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#correct"/></svg><p id="decision"></p></div>
+</div>
+</article>
+</div>
+</div>
+<div class="bar"><p id="cmd"></p><button class="action" data-copy="cmd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制当前指令</button></div>
+<div class="install-strip" id="install" aria-label="一键安装 DualScholar">
+  <div class="install-left">
+    <strong style="font-size:14px">一键安装</strong>
+    <div class="install-tabs" role="group" aria-label="选择安装方式">
+      <button class="install-tab" data-inst="curl" aria-pressed="true" type="button">Orca (curl)</button>
+      <button class="install-tab" data-inst="npx" aria-pressed="false" type="button">npx skills</button>
+    </div>
+  </div>
+  <code class="install-cmd" id="installCmd">curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash</code>
+  <div class="install-actions">
+    <button class="copy" data-copy="install" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制安装命令</button>
+  </div>
+</div>
+<p class="caption">切换主会话或主创，查看不同分工。示例根据实机验收整理，页面不会调用模型。</p>
+</section>
+
+<section class="strengths" id="strengths">
+<div class="wrap">
+  <div class="section-head">
+    <h2 class="section-title">为什么把 Gemini 和 GPT 搭在一起？</h2>
+    <p>科研和写代码时，很多任务前半段要读大量资料，后半段要算细账或写测试。先看清两边各自最拿手的地方，就能理解下面四种模式为什么这样分工。</p>
+  </div>
+
+  <div class="model-pair">
+    <article class="mcol gem">
+      <div class="mcol-head">
+        <h3>Gemini 的优势</h3>
+        <span>长资料阅读 · 全局视野 · 自然成文</span>
+      </div>
+      <ul class="mlist">
+        <li><strong>一次吃下长文档与多张图表：</strong>擅长同时读完几十页实验报告、多篇文献与附录数据表，快速把分散在不同页的实验条件和参数挑出来。</li>
+        <li><strong>跨文件看全局，找漏掉的关联盲区：</strong>审代码或看实验数据时，擅长从整体流程出发，发现跨模块的边界遗漏，或样本比例暗中变化这类大方向陷阱。</li>
+        <li><strong>综合多方信息，写出自然连贯的长文：</strong>擅长把零散的实验背景、文献依据和多组结果串成语气顺畅的论文讨论段，少有生硬的条目拼凑感。</li>
+        <li><strong>多角度构思完整方案：</strong>在方案设计初期，擅长从物理图像、宏观架构或不同研究路线给出成体系的备选方案。</li>
+      </ul>
+      <p class="mfit"><strong>在下方模式里常负责：</strong><code>Relay 接力复核</code> 的长资料提取、长文主创或跨文件源码审查；<code>Parallel 独立并行</code> 的公式推导与方案构思；<code>Challenge 交叉质询</code> 的样本分布审视。</p>
+    </article>
+
+    <article class="mcol gpt">
+      <div class="mcol-head">
+        <h3>GPT 的优势</h3>
+        <span>严密逻辑 · 精确编码 · 死磕细节</span>
+      </div>
+      <ul class="mlist">
+        <li><strong>精确写代码与复杂规则落地：</strong>在多约束条件下编写数据处理脚本、状态机逻辑和自动化单元测试时，处理边界条件很严密。</li>
+        <li><strong>死磕公式分母、单位与算术细账：</strong>擅长逐行核对比较基准（比如增降幅的分母该用原值还是新值）、物理量纲、有效数字和统计口径。</li>
+        <li><strong>把问题变成最小测试或具体反例：</strong>碰到疑似漏洞或争议结论时，擅长写出能直接跑出报错的最小回归测试，或构造一个数字反例推翻错结论。</li>
+        <li><strong>严格守住限制条件不跑题：</strong>对“只说明本样本变化，不外推功耗”“只提问题清单，不改乱原文句子”这类禁区遵守得很稳。</li>
+      </ul>
+      <p class="mfit"><strong>在下方模式里常负责：</strong><code>Relay 接力复核</code> 的精确脚本实现、逐项算账复核或回归测试修复；<code>Parallel 独立并行</code> 的程序模拟与边界值验算；<code>Challenge 交叉质询</code> 的逐行核算与反例构造。</p>
+    </article>
+  </div>
+
+  <div class="bridge">
+    <h3>两种优势怎么接到下面的四种模式里？</h3>
+    <table class="bridge-table">
+      <thead>
+        <tr>
+          <th>你遇到的实际任务</th>
+          <th>单用一个模型常遇到的麻烦</th>
+          <th>双模型互补方式（对应下方模式）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="实际任务"><strong>已有目标，想让系统自动挑最合适分工</strong></td>
+          <td data-label="单模型痛点">每次手动想模式麻烦，一味走“写完再复核”又太僵化</td>
+          <td data-label="对应模式"><strong>Auto 自动判断（V1.3.1 升级）</strong>：显式调用默认必协作，按交付目标与依赖自动分流到接力、并行或质询</td>
+        </tr>
+        <tr>
+          <td data-label="实际任务"><strong>读几十页报告写代码，或写完长稿怕有错</strong></td>
+          <td data-label="单模型痛点">切窗口搬数据易漏前提；让第二模型直改又会把文风改碎</td>
+          <td data-label="对应模式"><strong>Relay 接力复核</strong>：前半段提取长资料、后半段写代码；或一方只读挑错、原主创自己改定稿</td>
+        </tr>
+        <tr>
+          <td data-label="实际任务"><strong>统一接口下拆成实现与边界测试同时推进</strong></td>
+          <td data-label="单模型痛点">单线串行慢，且同一上下文写代码又写测试容易带同一种盲区</td>
+          <td data-label="对应模式"><strong>Parallel · 互补并行（V1.3.1 新增）</strong>：GPT 写实现与异常处理，Gemini 独立设计边界测试，主会话合并实测</td>
+        </tr>
+        <tr>
+          <td data-label="实际任务"><strong>关键公式推导、工程计算与双方案比选</strong></td>
+          <td data-label="单模型痛点">把前一份答案发给后一个看，容易顺着错思路点头</td>
+          <td data-label="对应模式"><strong>Parallel · 独立验算 / 提案</strong>：两个新房间各用一种解法独立交卷，收齐后再对答案</td>
+        </tr>
+        <tr>
+          <td data-label="实际任务"><strong>容易踩隐藏假设的实验结论与因果判断</strong></td>
+          <td data-label="单模型痛点">普通聊天常顺着用户附和，数据不够也硬下结论</td>
+          <td data-label="对应模式"><strong>Challenge 交叉质询</strong>：一个查样本结构、一个算细账找反例，证据不够就实话实说</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="bridge-note">注：以上是日常高频推荐搭配。在 DualScholar V1.3.1 中，两边的角色支持双向互换，谁都能当主创、谁都能做独立复核。</p>
+  </div>
+</div>
+</section>
+
+<section class="wrap modes" id="modes">
+<div class="section-head">
+  <h2 class="section-title">四种模式怎么选？看两个模型如何交接</h2>
+  <p>点击下方四个模式查看每一步由谁负责、发挥什么优势、中间传了什么材料。右上角可切换子方式或互换两边角色。</p>
+</div>
+
+<div class="flow-workbench">
+  <div class="flow-toolbar">
+    <div class="flow-tabs" role="tablist" aria-label="选择协作模式">
+      <button class="flow-tab" role="tab" aria-selected="true" data-flow="auto" type="button"><b>Auto</b>自动判断</button>
+      <button class="flow-tab" role="tab" aria-selected="false" data-flow="relay" type="button"><b>Relay</b>接力复核</button>
+      <button class="flow-tab" role="tab" aria-selected="false" data-flow="parallel" type="button"><b>Parallel</b>独立并行</button>
+      <button class="flow-tab" role="tab" aria-selected="false" data-flow="challenge" type="button"><b>Challenge</b>交叉质询</button>
+    </div>
+    <div class="flow-actions">
+      <div class="sub-tabs" id="relaySub" role="group" aria-label="Relay 接力复核的两种工作方式" hidden>
+        <button class="sub-tab" data-sub="handoff" aria-pressed="true" type="button">方式 A：分工接力</button>
+        <button class="sub-tab" data-sub="review" aria-pressed="false" type="button">方式 B：主创复核</button>
+      </div>
+      <div class="sub-tabs" id="parallelSub" role="group" aria-label="Parallel 独立并行的两种工作方式" hidden>
+        <button class="sub-tab" data-psub="split" aria-pressed="true" type="button">方式 A：互补并行（新增）</button>
+        <button class="sub-tab" data-psub="check" aria-pressed="false" type="button">方式 B：独立验算</button>
+      </div>
+      <button class="swap-btn" id="swapRole" type="button">⇄ 互换 Gemini / GPT 角色</button>
+    </div>
+  </div>
+
+  <div class="flow-intro">
+    <h3 id="fTitle"></h3>
+    <p id="fDesc"></p>
+  </div>
+
+  <div id="fCanvas" role="tabpanel"></div>
+
+  <div class="fmeta" id="fMeta" aria-label="V1.3.1 透明展示三件套"></div>
+
+  <div class="fexample">
+    <h4 id="fExTitle"></h4>
+    <ul id="fExList"></ul>
+  </div>
+
+  <div class="fprompt">
+    <p id="fPrompt"></p>
+    <button class="copy" data-copy="modecmd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制示例指令</button></div>
+</div>
+
+<div class="print-only" id="printFlows"></div>
+
+<div class="no-js">
+  <div class="p-block"><h3>Auto · 自动判断（V1.3.1 默认必协作）</h3><p>显式调用 DualScholar 时默认启用双模型协作，按最终交付目标与子任务依赖自动选路：已有原稿只查错走复核，前后依赖走接力，接口已定可拆分走互补并行，关键计算走独立验算，争议前提走交叉质询。</p></div>
+  <div class="p-block"><h3>Relay · 接力复核（含分工接力与主创复核）</h3><p>分工接力让一方先读长资料提取关键参数，再只把干净清单传给另一方写代码或成文；主创复核让主创先写完整初稿，另一方只读审查找漏洞，只退回错误证据而不改乱原文，由原主创自己修改定稿。</p></div>
+  <div class="p-block"><h3>Parallel · 独立并行（含 V1.3.1 新增互补并行与独立验算）</h3><p>互补并行在统一接口下让 GPT 写实现与异常处理、Gemini 独立设计边界测试，主会话合并实测；独立验算向两个新上下文发送同一份去暗示题目，两边用不同方法各自交卷再核对。</p></div>
+  <div class="p-block"><h3>Challenge · 交叉质询</h3><p>针对容易踩隐含假设的结论，两边分别核查样本结构陷阱与每行数字反例，必要时对最关键的分歧聚焦追问一次。证据充分就直接定案；原始数据本身不足以证明因果时，诚实保留为未决项。</p></div>
+</div>
+</section>
+
+<section class="story" id="review">
+<div class="wrap story-grid">
+<div>
+<h2 class="section-title">我们用 DualScholar 审查了它自己的代码</h2>
+<p>开发 V1.1 时，我们就用了上面的 <strong>Relay 接力复核</strong>：GPT 完成候选代码实现，擅长跨文件看全局的 Gemini 只读审查了 5 份源码副本，找出 3 个边界漏洞；GPT 随后把它们写成 4 项回归测试，先复现失败，再逐个修好。</p>
+<div class="check" aria-label="修复前四项测试失败，修复后四项测试通过">
+<div><span>修复前 · 4 项测试失败</span><div class="track" aria-hidden="true"><b>×</b><b>×</b><b>×</b><b>×</b></div></div>
+<svg viewBox="0 0 36 16" aria-hidden="true"><use href="#line"/></svg>
+<div><span>修复后 · 4 项测试通过</span><div class="track ok" aria-hidden="true"><b>✓</b><b>✓</b><b>✓</b><b>✓</b></div></div>
+</div>
+<div class="testcmd">
+  <code id="regcmd">python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q</code>
+  <button data-copy="reg" type="button">复制本地验证命令</button>
+</div>
+</div>
+<ul class="review">
+<li><h3>前一步复核失败，正式文件还会被覆盖吗？</h3><p>现在会在写入前核对所有必选阶段。只要要求的复核没完成，就只保留阶段草稿，原文件保持不变。</p></li>
+<li><h3>两份回执的派发编号撞了，结果怎么找回？</h3><p>冲突的旧编号单独留作核查记录。查明真实任务号和派发号后，依然可以按实际运行记录补登回来。</p></li>
+<li><h3>撤回一份还没发出去的预览，会影响原稿吗？</h3><p>分别验证了追问和修订两种撤回情况。撤回后自动恢复原主创与首轮有效成果，也不白扣派发次数。</p></li>
+</ul>
+</div>
+</section>
+
+<section class="record" id="start">
+<div class="wrap">
+<div class="section-head"><h2 class="section-title">试用前要知道的两件事</h2></div>
+<div class="record-body">
+<div>
+<h3>你需要什么环境？</h3>
+<p>当前版本面向 macOS 上的 Orca，需要本机有可用的 Codex (GPT)、Antigravity (Gemini) 和 Python 3.9+。本地控制器只用 Python 标准库，零第三方依赖。</p>
+<p>运行顶部一键安装命令即可同时接好两个入口。新开主会话输入 <code>$dualscholar 查看可用模型和推理档位</code> 即可核对可选搭档，普通聊天不点名不会自动触发。</p>
+</div>
+<div>
+<h3>我们实际验证到了哪一步？</h3>
+<p>V1.3.1 已在 macOS 本地 Orca 环境中完成 GPT 与 Gemini 双向实机派发验收，覆盖 Auto 路由、分工接力、独立验算、互补并行（含代码与测试合并实测）、交叉质询与透明纪要展示。</p>
+<p>仓库内置 <strong>153 项离线单元测试</strong>（使用独立 fake Orca CLI，不消耗额度），覆盖路由防误判、分路材料隔离、预算与阶段授权上限、原生回执核验及失败恢复。</p>
+</div>
+</div>
+<details><summary>材料交接范围、往返次数上限与验证边界</summary>
+<p>协作时只交接获准的任务简报和指定文件只读副本，完整聊天记录留在原主会话。正式项目文件只由主会话统一写入，可选的文件交付流程会在覆盖前检查目标文件是否被改动、自动备份并在写入后复验。</p>
+<p>默认每项任务最多派发 6 次工作助手，聚焦追问、有依据的修订和计划外重分工各限 1 次。工作助手派发数不等同于底层接口请求数或费用，单次验收案例也不能代表所有任务都有固定比例的提速或准确率提升。</p>
+<p>工作助手的只读和工具限制依赖任务协议约束，Skill 本身不提供操作系统级沙箱，请只共享允许跨模型处理的材料。当前已验证文字、CSV 表格及多份源码文件，超长上下文、图片与其他外部工具需按实际运行环境核实。</p>
+</details>
+</div>
+</section>
+</main>
+
+<footer class="wrap footer">
+<p>DualScholar 1.3.1 · MIT License · <a href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;text-underline-offset:4px">github.com/seven05723/dualscholar</a></p>
+<div class="footbuttons">
+  <button class="copy" data-copy="post" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制分享文案</button>
+  <button class="link" id="save" type="button">保存 Markdown 介绍<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+</footer>
+
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="srFlow" class="sr-only" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const arrSvg = '<svg viewBox="0 0 36 16" aria-hidden="true"><use href="#line"/></svg>';
+const $=id=>document.getElementById(id);
+
+const HERO_CASES = [
+  {
+    key:"gg",
+    section:"初稿复核 · Gemini 主会话",
+    steps:[
+      {who:"Gemini",role:"起草初稿",good:"擅长连贯成文"},
+      {who:"GPT",role:"独立复核",good:"擅长核对公式分母"},
+      {who:"Gemini",role:"复算定稿",good:"保留原本语气"}
+    ],
+    edges:["传只读初稿","只退回错误证据"],
+    title:"一眼揪出“两个百分比写反了”",
+    given:"完成同样的工作，耗时从 120 秒降到 90 秒。初稿写成了“耗时下降 1/3，单位时间产量提高 25%”。",
+    pair:[["耗时降幅（以原 120 秒为基准）","1/3","25%",true],["单位时间产量增幅","25%","1/3",true]],
+    decision:"GPT 指出比较分母用反了，没有乱改原句。Gemini 按原耗时和原产量独立复算后改好定稿。",
+    cmd:"$dualscholar 我用 Gemini 主笔，请 GPT 独立复核，再由 Gemini 复算并定稿。只分享这句初稿。同等工作量下，耗时从 120 秒降到 90 秒，耗时下降三分之一，单位时间产量提高 25%。"
+  },
+  {
+    key:"gp",
+    section:"分工接力 · Gemini 主会话",
+    steps:[
+      {who:"Gemini",role:"整理条件",good:"擅长理清观测与单位"},
+      {who:"GPT",role:"主笔定稿",good:"擅长严密计算与收束边界"},
+      {who:"Gemini",role:"核对交付",good:"在原窗口直接交稿"}
+    ],
+    edges:["只传整理好的参数","传回两句定稿"],
+    title:"耗时更短了，但总核秒数变多了",
+    given:"同一工作量，旧版用 4 核运行 120 秒，新版用 8 核运行 75 秒。",
+    pair:[["运行耗时","120 → 75 秒","−37.5%",false],["核心数 × 耗时","480 → 600 核秒","+25%",false]],
+    decision:"GPT 算清两项变化，并保留“不能据此推算实际功耗”的限制。Gemini 复算无误后原样采用。",
+    cmd:"$dualscholar Gemini 先整理观测和单位，交给 GPT 主笔定稿。工作量相同，旧版 4 核运行 120 秒，新版 8 核运行 75 秒。用两句话说明耗时和核秒数变化，结论限于该样本，不推断实际功耗。仅分享本题。"
+  },
+  {
+    key:"pg",
+    section:"分工接力 · GPT 主会话",
+    steps:[
+      {who:"GPT",role:"整理观测",good:"擅长锁定指标与口径"},
+      {who:"Gemini",role:"主笔定稿",good:"擅长把数据写成自然段落"},
+      {who:"GPT",role:"核对交付",good:"检查数字单位没跑偏"}
+    ],
+    edges:["只传数据与写作要求","传回完整结论"],
+    title:"速度更快，同时占了更多内存",
+    given:"同一批样本，新算法把每次耗时从 80 秒压到 60 秒，峰值内存从 4 GiB 升到 5 GiB。",
+    pair:[["每次耗时","80 → 60 秒","−25%",false],["峰值内存","4 → 5 GiB","+25%",false]],
+    decision:"Gemini 写成通顺的对比结论，完整保留两项指标单位。GPT 复算无误后原样交付。",
+    cmd:"$dualscholar GPT 整理以下数据与比较口径，交给 Gemini 主笔定稿。对同一批样本，旧算法每次用时 80 秒，峰值内存 4 GiB，新算法为 60 秒、5 GiB。用两句话说明变化，不推断总资源消耗。仅分享本题。"
+  },
+  {
+    key:"pp",
+    section:"初稿复核 · GPT 主会话",
+    steps:[
+      {who:"GPT",role:"起草初稿",good:"先给出结论草稿"},
+      {who:"Gemini",role:"独立复核",good:"独立检查比较基准"},
+      {who:"GPT",role:"复算定稿",good:"按原长重新核实"}
+    ],
+    edges:["传待审初稿","退回基准问题"],
+    title:"多了两米，增幅该按哪个基准算？",
+    given:"一段长度从 6 米增加到 8 米，初稿顺手写成了“增长 25%”。",
+    pair:[["计算基准","错用 8 米","原长 6 米",true],["实际长度增幅","25%","约 33.33%",true]],
+    decision:"Gemini 核对比较基准后指出分母应是原长 6 米。GPT 按 2 ÷ 6 重新复算后定稿。",
+    cmd:"$dualscholar GPT 主笔，请 Gemini 独立复核这条初稿，再由 GPT 复算并定稿。长度从 6 米增加到 8 米，增长 25%。只分享本题。"
+  }
+];
+
+function fNode(theme, whoText, numText, title, good, desc){
+  return '<div class="fstep '+theme+'">' +
+    '<div class="fstep-top"><span class="fwho">'+whoText+'</span>'+(numText?'<span class="fnum">'+numText+'</span>':'')+'</div>' +
+    '<h4>'+title+'</h4>' +
+    '<p>'+desc+'</p>' +
+    (good?'<div class="fgood">'+good+'</div>':'') +
+    '</div>';
+}
+
+function fConn(label){
+  return '<div class="fconn">'+(label?'<span>'+label+'</span>':'')+arrSvg+'</div>';
+}
+
+function buildFlow(modeKey, relayKind, parallelKind, swapped){
+  const A = swapped ? 'GPT' : 'Gemini';
+  const B = swapped ? 'Gemini' : 'GPT';
+  const tA = swapped ? 'gpt' : 'gem';
+  const tB = swapped ? 'gem' : 'gpt';
+
+  if(modeKey === 'auto'){
+    return {
+      name:'Auto · 自动判断（V1.3.1 默认必协作）',
+      title:'Auto 自动判断：显式调用默认协作，按交付目标和依赖自动选路',
+      desc:'V1.3.1 起，显式调用时默认启用双模型协作；主会话按交付目标与先后依赖，自动挑出最能发挥双方优势的协作方式。',
+      html:
+        '<div class="flow-split">' +
+          fNode('mid', A+' 主会话', '第 1 步', '识别交付目标与任务依赖', '', '不搞一刀切复核：先看有没有现成待审稿、任务能否按接口拆分、或结论是否依赖争议假设。') +
+          fConn('按结构自动选路') +
+          '<div class="flow-stack">' +
+            fNode(tA, 'Relay 接力 / 复核', '有先后依赖或已有待审原稿', '先整理长资料再编码，或只读查错交还原主创', '仅在“已有可读原稿 + 主要目标是查错”时走复核', '重写旧稿时把旧稿当素材，不再误走复核。') +
+            fNode(tB, 'Parallel 并行 / Challenge 质询', '可拆分、需验算或前提存疑', '按接口互补并行、背靠背双解或独立挑刺', '开场一句话先说清为什么这样分、各自发挥什么优势', '仅明确要求单方、本地限制或纯错字排版才豁免协作。') +
+          '</div>' +
+        '</div>',
+      meta:{
+        open:'开头先说清：本次为什么选该模式、GPT 与 Gemini 各自发挥什么优势、具体交什么及预计派发次数。',
+        title:'后台按实际模式命名：如 Parallel · GPT · 实现核心函数 / Relay · Gemini · 提取实验参数。',
+        recap:'结尾附「双模型协作纪要」：如实写清双方贡献、是否追问及采纳依据，绝不虚构共识。'
+      },
+      exTitle:'举个例子：V1.3.1 的 Auto 如何按任务形态精准分流？',
+      ex:[
+        '<strong>接口已定做模块：</strong>“按接口写风洞动压函数并设计测试” → 自动选 <strong>Parallel · 互补并行</strong>，GPT 写实现、Gemini 独立设计边界测试，主会话合并实测。',
+        '<strong>长报告转脚本：</strong>“读 20 页实验报告并写误差分析代码” → 自动选 <strong>Relay · 分工接力</strong>，Gemini 提取参数与单位，GPT 编写并自测脚本。'
+      ],
+      cmd:'$dualscholar 按统一接口实现风洞动压换算函数并准备边界测试，自动选择最合适的协作方式并由主会话合并实测。'
+    };
+  }
+
+  if(modeKey === 'relay' && relayKind === 'handoff'){
+    return {
+      name:'Relay · 接力复核（方式 A：分工接力）',
+      title:'Relay 接力复核 · 分工接力：前半段提取长资料，后半段写代码或成文',
+      desc:'把一件复杂任务拆成上下两段，让两个模型各做自己最拿手的那一段，最后回到原主会话核对交付。',
+      html:
+        '<div class="flow-linear">' +
+          fNode(tA, A, '第 1 步 · 上游整理',
+            swapped ? '核准实验指标、单位与适用边界' : '读长篇报告和多张表，挑出关键数据',
+            swapped ? '发挥 GPT 优势：死磕口径与边界条件' : '发挥 Gemini 优势：一次读完长文档和多张表',
+            swapped ? '先把新旧算法的耗时、内存数据和不能外推的限制条件理清楚。' : '把分散在几十页报告里的实验条件、数字和单位提炼成干净清单。') +
+          fConn('只传重点清单<br>不传整段聊天') +
+          fNode(tB, B+'（主创）', '第 2 步 · 下游主创',
+            swapped ? '把枯燥数据写成自然连贯的论文段落' : '按清单写数据处理代码，跑通边界测试',
+            swapped ? '发挥 Gemini 优势：组织长文结构，语气顺畅' : '发挥 GPT 优势：精确写代码、严查边界错误',
+            swapped ? '按上游锁定的数字和限制写出完整讨论段，保留全部有效数字与单位。' : '按提取出来的参数写出 Python 计算脚本，并附上自测结果。') +
+          fConn('传回定稿与依据') +
+          fNode('mid', A+' 主会话', '第 3 步 · 核验交付',
+            '核对数字无误后交给你',
+            '保护规则：正式项目文件只由主会话统一写入',
+            '对照原始材料再核一遍单位和结果，确认没跑偏后在原对话交付。') +
+        '</div>',
+      meta:{
+        open:'开场交代上游提取什么证据、下游怎么接手成文或编码，以及预计派发 1 次。',
+        title:'Relay · '+B+' · '+(swapped?'撰写自然连贯的实验讨论段':'编写并验证数据处理脚本'),
+        recap:'纪要交代上游锁定了哪些单位与边界、下游如何保留原口径，以及主会话复核结果。'
+      },
+      exTitle: swapped ? '举个例子：GPT 理清实验指标 → Gemini 写出连贯的论文讨论段' : '举个例子：Gemini 读 30 页实验报告 → GPT 写出 Python 计算脚本',
+      ex: swapped ? [
+        '<strong>常见痛点：</strong>脚本跑出了一堆耗时和内存数字，自己写进论文显得干巴巴；切窗口复制给另一个模型写，又常漏掉实验前提。',
+        '<strong>接力效果：</strong>擅长抠口径的 GPT 先把数字、单位和禁区理成清单 → 传给擅长长文行文的 Gemini 写成连贯讨论段 → GPT 复核数字没变味后完整采用原稿。'
+      ] : [
+        '<strong>常见痛点：</strong>手头有一份 30 页实验报告和几张附录表，想写脚本算误差画图，自己一页页翻着抄参数既慢又容易抄错行。',
+        '<strong>接力效果：</strong>擅长吃长资料的 Gemini 先把所有工况参数和单位挑出来 → 只把干净清单传给擅长写代码的 GPT 生成脚本 → 最后在原窗口拿到核对好的代码。'
+      ],
+      cmd: swapped
+        ? '$dualscholar GPT 整理观测，Gemini 主笔定稿，GPT 最后只核对数字和单位。旧算法用时 80 秒、峰值内存 4 GiB，新算法用时 60 秒、峰值内存 5 GiB。对同一批样本，用两句话说明变化。只分享这组数据和写作要求。'
+        : '$dualscholar Gemini 先整理观测和单位，交给 GPT 主笔定稿。工作量相同，旧版 4 核运行 120 秒，新版 8 核运行 75 秒。用两句话说明耗时和核秒数变化，结论限于该样本，不推断实际功耗。仅分享本题。'
+    };
+  }
+
+  if(modeKey === 'relay'){
+    return {
+      name:'Relay · 接力复核（方式 B：主创复核）',
+      title:'Relay 接力复核 · 主创复核：一人主笔初稿，另一人只读找漏洞、不改乱原文',
+      desc:'不用担心第二个模型把顺畅的初稿改得支离破碎。审查方只准列问题证据，实质修改权始终留在原主创手里。',
+      html:
+        '<div class="flow-linear">' +
+          fNode(tA, A+'（主创）', '第 1 步 · 完成初稿',
+            swapped ? '实现核心功能代码模块' : '写出完整的论文段落或分析初稿',
+            swapped ? '发挥 GPT 优势：复杂规则精确落地为代码' : '发挥 Gemini 优势：搭整体框架，行文一气呵成',
+            swapped ? '先独立完成候选版本的核心程序模块。' : '先把文章主线、论据和初步计算完整写出来。') +
+          fConn('传只读副本去审') +
+          fNode(tB, B+'（独立复核）', '第 2 步 · 只读找漏洞',
+            swapped ? '跨多份源码找漏掉的极端失败路径' : '死磕里面的数字、公式分母和逻辑漏洞',
+            swapped ? '发挥 Gemini 优势：跨多个文件看全局找漏项' : '发挥 GPT 优势：核对公式基准、算细账挑硬伤',
+            swapped ? '不动原代码，只列出 3 个会出错的具体位置和触发条件。' : '只挑事实、推导和漏要求硬伤，普通措辞喜好不触发返工。') +
+          fConn('只退回错误证据<br>不越权改写主稿') +
+          fNode(tA, A+'（原主创）', '第 3 步 · 修订定稿',
+            swapped ? '把漏洞写成最小回归测试，修复定稿' : '独立复算改对错数，保留整篇原本语气',
+            '好处：既修掉了真错误，又保留原作者整体风格',
+            swapped ? '先写自动化测试复现失败，修好并跑通全部测试后定稿。' : '原主创自己吸收证据改好定稿，上下文读起来依然浑然一体。') +
+        '</div>' +
+        '<div class="fguard"><strong>文件保护底线：</strong>如果用户明确要求的这一步复核失败或未完成，系统只保留阶段草稿并注明缺口，绝不覆盖正式项目文件。</div>',
+      meta:{
+        open:'开场写明已有可读原稿，由主创保留改稿权、复核方只读查错（预计派发 1 次）。',
+        title:'Relay · '+B+' · '+(swapped?'跨文件只读审查边界漏洞':'复核初稿公式分母与口径'),
+        recap:'纪要列出复核发现的具体问题位置、主创采纳或拒绝的理由，以及最终改动。'
+      },
+      exTitle: swapped ? '真实案例：DualScholar 用主创复核查出了自己代码的 3 个漏洞' : '举个例子：写完论文讨论段，想核对数字又怕文风被改花',
+      ex: swapped ? [
+        '<strong>怎么配合：</strong>GPT 写好候选版后，把 5 份只读源码交给擅长看全局的 Gemini 复核；Gemini 跨文件找出了“前置复核失败仍可能写文件”等 3 个边界漏洞。',
+        '<strong>最后效果：</strong>GPT 把这 3 个漏洞写成 4 项回归测试（修复前全败，修复后全过），代码更稳，原有架构也没乱。'
+      ] : [
+        '<strong>怎么配合：</strong>Gemini 初稿写“耗时从 120 秒降到 90 秒，下降 1/3，产量提高 25%”；擅长抠分母的 GPT 复核一眼抓出两个百分比写反了。',
+        '<strong>最后效果：</strong>GPT 只把算式证据退回来，Gemini 自己把数字改成“降 25%、提 1/3”，整段话一点拼接痕迹都没有。'
+      ],
+      cmd: swapped
+        ? '$dualscholar GPT 主笔，请 Gemini 独立复核这条初稿，再由 GPT 复算并定稿。长度从 6 米增加到 8 米，增长 25%。只分享本题。'
+        : '$dualscholar 我用 Gemini 主笔，请 GPT 独立复核，再由 Gemini 复算并定稿。只分享这句初稿。同等工作量下，耗时从 120 秒降到 90 秒，耗时下降三分之一，单位时间产量提高 25%。'
+    };
+  }
+
+  if(modeKey === 'parallel' && parallelKind === 'split'){
+    return {
+      name:'Parallel · 独立并行（方式 A：互补并行，V1.3.1 新增）',
+      title:'Parallel 互补并行：定好统一接口，两边按优势同时各交一半再合拢',
+      desc:'不用等一方干完另一方才能动手。主会话敲定接口和验收标准，两路各自只拿本路材料并行开工，最后合并运行实测。',
+      html:
+        '<div class="flow-parallel">' +
+          fNode('mid', '统一接口与标准', '起点', '锁定函数签名、单位与异常约定', '', '两路只共享共同接口，不互相偷看实现或草稿，也不重复做同一件事。') +
+          fConn('两路同时开工') +
+          '<div class="flow-stack">' +
+            fNode(tB, B, '并行子路 1',
+              swapped ? '独立设计覆盖物理工况与非法输入的边界测试' : '编写纯标准库核心实现与类型异常防御',
+              swapped ? '发挥 Gemini 优势：场景覆盖与极端风险洞察' : '发挥 GPT 优势：严密类型防御与边界异常处理',
+              swapped ? '不写源码，专注构造驻点、负值、NaN、bool 等验收用例与未决风险。' : '严格拦截 bool、非有限实数与越界物理量，交付可直接运行的源码。') +
+            fNode(tA, A, '并行子路 2',
+              swapped ? '编写纯标准库核心实现与类型异常防御' : '独立设计覆盖物理工况与非法输入的边界测试',
+              swapped ? '发挥 GPT 优势：严密类型防御与边界异常处理' : '发挥 Gemini 优势：场景覆盖与极端风险洞察',
+              swapped ? '严格拦截 bool、非有限实数与越界物理量，交付可直接运行的源码。' : '不写源码，专注构造驻点、负值、NaN、bool 等验收用例与未决风险。') +
+          '</div>' +
+          fConn('收齐两份子成果<br>主会话合并实测') +
+          fNode('mid', A+' 主会话', '合并定稿', '把代码与用例跑通，吸收风险提示定稿', '优势：速度翻倍，且测试与实现互不带盲区', '实测通过才算完成，不靠静态看一眼就报通过。') +
+        '</div>',
+      meta:{
+        open:'开场写明统一接口已定，GPT 负责代码实现、Gemini 负责边界测试，主会话合并实测（预计派发 2 次）。',
+        title:'Parallel · GPT · 实现动压换算函数 ｜ Parallel · Gemini · 设计动压换算边界用例',
+        recap:'纪要分列两路独立产物、主会话实测结果（13/13 通过）及采纳溢出拦截建议的理由，注明未追加追问。'
+      },
+      exTitle:'V1.3.1 实机案例：风洞动压换算函数 calc_q(rho, v) 互补并行',
+      ex:[
+        '<strong>怎么分工：</strong>GPT 按接口实现纯标准库函数并注明有限浮点乘法可能溢出为 inf；Gemini 独立设计 6 组核心用例，并在未决项里同步指出超大有限值平方溢出的后置拦截风险。',
+        '<strong>合并效果：</strong>主会话先跑通 GPT 原实现（12/12 输入校验通过），再采纳 Gemini 提示补上 <code>isfinite</code> 结果校验，最终 13 组测试全部通过。'
+      ],
+      cmd:'$dualscholar 按统一接口实现风洞动压换算函数 calc_q(rho, v) 并独立设计 6 组边界验收用例（覆盖正常工况、驻点、非正密度、负风速、NaN 与 bool），由主会话合并实测。'
+    };
+  }
+
+  if(modeKey === 'parallel'){
+    return {
+      name:'Parallel · 独立并行（方式 B：独立验算 / 提案）',
+      title:'Parallel 独立验算：分头进两个新房间各算各的，收齐答卷再对比',
+      desc:'如果把第一个模型的错答案直接发给第二个看，它很容易顺着错思路点头。背靠背用两种解法独立求解，才能真验出对错。',
+      html:
+        '<div class="flow-parallel">' +
+          fNode('mid', '同一份中性题目', '起点', '去掉所有倾向暗示', '', '给两边发一模一样的题目和原始材料，谁也看不见谁的草稿。') +
+          fConn('分头进两个新房间') +
+          '<div class="flow-stack">' +
+            fNode(tA, A, '独立上下文 1',
+              swapped ? '写小脚本按离散步长模拟验算' : '从物理或数学定义列公式推导',
+              swapped ? '发挥 GPT 优势：程序模拟、试极端边界值' : '发挥 Gemini 优势：整体公式推导、构思完整方案',
+              swapped ? '换一套时间单位或步长，用程序独立算出一份结果。' : '从基本定义出发列出完整解析推导过程。') +
+            fNode(tB, B, '独立上下文 2',
+              swapped ? '从物理或数学定义列公式推导' : '写小脚本按离散步长模拟验算',
+              swapped ? '发挥 Gemini 优势：整体公式推导、构思完整方案' : '发挥 GPT 优势：程序模拟、试极端边界值',
+              swapped ? '不看任何代码输出，纯靠理论公式独立推一遍。' : '走另一条完全不同的计算路径，单独交一份卷。') +
+          '</div>' +
+          fConn('两份都收齐<br>才开封核对') +
+          fNode('mid', A+' 主会话', '核验定稿', '对照标准核验，或整份选用更优方案', '规则：开放方案可直接整份采用，不硬拼成四不像', '两条路线算出来一致才放心；一旦对不上，当场查清哪一步假设错了。') +
+        '</div>',
+      meta:{
+        open:'开场交代两种独立解法分工（如解析推导 vs 数值复算），双方独立作答后再比对（预计派发 2 次）。',
+        title:'Parallel · Gemini · 公式推导平均速度 ｜ Parallel · GPT · 换算单位独立复算',
+        recap:'纪要列出两路算法、结果偏差及主会话采纳依据；若无分歧明确写“独立作答一致，未追加追问”。'
+      },
+      exTitle:'举个例子：重要工程与行程计算，用两条不同路线独立验算',
+      ex:[
+        '<strong>题目：</strong>两段各 60 千米的路，速度分别是 30 和 60 千米/小时，中间停了 30 分钟，求含停车的全程平均速度。',
+        '<strong>独立并行效果：</strong>一边按小时列定义式推导（120 ÷ 3.5 小时），另一边全部换算成分钟（210 分钟跑 120 千米）独立复算；两边收齐后答案都是约 34.29 千米/小时，彻底排除漏算停车时间的粗心错。'
+      ],
+      cmd:'$dualscholar 独立并行验算。GPT 从定义推导，Gemini 用另一种方法复算，先各自交卷。两段路各 60 千米，速度分别为 30 和 60 千米/小时，中间停 30 分钟，含停车的全程平均速度是多少？只分享题目。'
+    };
+  }
+
+  return {
+    name:'Challenge · 交叉质询',
+    title:'Challenge 交叉质询：主动找隐藏前提与反例，证据不够就实话实说',
+    desc:'普通聊天问 AI“这个结论对不对”，它常会顺着你附和。交叉质询专门检查什么证据会推翻当前结论，数据撑不住就绝不硬下定论。',
+    html:
+      '<div class="flow-parallel">' +
+        fNode('mid', '待检验的结论', '起点', '附上原始数据表，不预设正反立场', '', '只问“光凭眼前这份数据，能不能证明这个结论？”') +
+        fConn('两边独立判断') +
+        '<div class="flow-stack">' +
+          fNode(tA, A, '独立视角 1',
+            swapped ? '逐行重算分子分母，构造反例' : '审视整体样本分布有没有陷阱',
+            swapped ? '发挥 GPT 优势：严密算细账、构造数学反例' : '发挥 Gemini 优势：发现样本比例剧变与缺失对照条件',
+            swapped ? '逐行核实表里每个百分比，看能不能造出反例推翻结论。' : '对比前后两期样本构成，检查是不是分组人数比例大变造成的假象。') +
+          fNode(tB, B, '独立视角 2',
+            swapped ? '审视整体样本分布有没有陷阱' : '逐行重算分子分母，构造反例',
+            swapped ? '发挥 Gemini 优势：发现样本比例剧变与缺失对照条件' : '发挥 GPT 优势：严密算细账、构造数学反例',
+            swapped ? '检查实验设计里缺了哪项决定因果的关键信息。' : '逐行核对原始数据，明确列出要确立因果还差什么前提。') +
+        '</div>' +
+        fConn('最多聚焦追问 1 次<br>不无限扯皮') +
+        '<div class="flow-stack">' +
+          fNode('mid', '出口 A · 证据充分', '', '拿反例、原文或复算直接定案', '', '能靠数学构造、测试或一手证据判定的分歧，当场给出准话。') +
+          fNode('amber', '出口 B · 证据不足', '', '诚实保留为未决项（说明数据边界）', '科研亮点：明确说出“这份数据还证明不了什么”', '清楚交代哪些数字已核实无误、还缺哪项对照条件。') +
+        '</div>' +
+      '</div>',
+    meta:{
+      open:'开场写明不预设立场，一方核查样本结构与隐藏前提、一方逐行核算与构造反例（预计派发 2 次）。',
+      title:'Challenge · Gemini · 检查样本结构陷阱 ｜ Challenge · GPT · 逐行核算分子分母',
+      recap:'纪要记录双方依据、是否触发 1 次聚焦追问，以及保留为未决项的缺失证据。'
+    },
+    exTitle:'真实案例：A、B 两组合格率各涨 10 个百分点，为什么总合格率反而暴跌？',
+    ex:[
+      '<strong>原始数据：</strong>旧流程 A 组 80/100 合格（80%）、B 组 0/10 合格（0%），总体 72.73%；新流程 A 组 9/10 合格（90%）、B 组 8/80 合格（10%），总体却降到 18.89%。新流程究竟有没有提高合格率？',
+      '<strong>交叉质询结果：</strong>GPT 逐行核实分组与总体数字均无算术错误；Gemini 指出高合格率 A 组样本从 100 缩到 10、低合格率 B 组从 10 扩到 80。系统最终确认统计数字无误，并把“缺少分组机制证据，无法证明因果”如实保留为未决项。'
+    ],
+    cmd:'$dualscholar 交叉质询。旧流程 A 组 80/100 合格、B 组 0/10 合格，新流程 A 组 9/10 合格、B 组 8/80 合格。能否证明新流程提高了合格率？请双方独立复算，再核实因果推断的前提。仅分享本题。'
+  };
+}
+
+const INSTALL_CMDS = {
+  curl: "curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash",
+  npx: "npx skills add seven05723/dualscholar"
+};
+
+const BRIEF_TEXT = "在 Orca 的 GPT 或 Gemini 对话中发起双向协作，充分发挥两个模型各自优势实现互补。支持 Auto 自动判断、Relay 接力复核、Parallel 互补并行与独立验算、Challenge 交叉质询，开源地址 https://github.com/seven05723/dualscholar 。";
+
+const POST_TEXT = "我给 GPT 和 Gemini 做了一个可以在同一个对话里双向互补的开源 Skill，叫 DualScholar（V1.3.1）。\n\n读几十页长文档、看跨文件全局与自然成文想用 Gemini，写精确代码和死磕公式分母想用 GPT——现在留在你习惯的 Orca 对话里输入一句 `$dualscholar`，就能把两边优势接起来：\n- Auto 自动判断：显式调用默认必协作，按交付目标与依赖自动选路；\n- Relay 接力复核：前半段提炼长资料、后半段写代码，或一方只读挑错交还原主创定稿；\n- Parallel 互补并行 / 独立验算：既能按统一接口一边写核心实现、一边独立设计边界测试再合并实测，也能背靠背双解法验算；\n- Challenge 交叉质询：专门查隐藏前提与反例，数据不够就实话实说“还证明不了”。\n\n一行命令即可安装：curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash";
+
+function stripTags(html){
+  return html.replace(/<br\s*\/?>/gi,'，').replace(/<[^>]+>/g,'');
+}
+
+function allSixSpecs(){
+  return [
+    buildFlow('auto', 'handoff', 'split', false),
+    buildFlow('relay', 'handoff', 'split', false),
+    buildFlow('relay', 'review', 'split', false),
+    buildFlow('parallel', 'handoff', 'split', false),
+    buildFlow('parallel', 'handoff', 'check', false),
+    buildFlow('challenge', 'handoff', 'split', false)
+  ];
+}
+
+function buildMarkdown(){
+  const modeMd = allSixSpecs().map(m =>
+    '### ' + m.name + '\n\n' +
+    m.desc + '\n\n' +
+    m.ex.map(line => '- ' + stripTags(line)).join('\n') + '\n\n' +
+    '```text\n' + m.cmd + '\n```'
+  ).join('\n\n');
+
+  return [
+    '# DualScholar 1.3.1 · 让 GPT 和 Gemini 各展所长、优势互补',
+    '',
+    '**从哪一边发起都行，谁来主笔由你决定。**',
+    '',
+    '仓库地址：https://github.com/seven05723/dualscholar （MIT License）',
+    '',
+    '一键安装：`curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash`',
+    '',
+    '## Gemini 和 GPT 各有什么优势？',
+    '',
+    '### Gemini 的优势（长资料阅读 · 全局视野 · 自然成文）',
+    '- **一次吃下长文档与多张图表**：擅长同时读完几十页实验报告、多篇文献与附录数据表，快速把分散在不同页的实验条件和参数挑出来。',
+    '- **跨文件看全局，找漏掉的关联盲区**：审代码或看实验数据时，擅长从整体流程发现跨模块的边界遗漏，或样本比例暗中变化这类大方向陷阱。',
+    '- **综合多方信息，写出自然连贯的长文**：擅长把零散的实验背景、文献依据和多组结果串成语气顺畅的论文讨论段。',
+    '- **多角度构思完整方案**：在方案设计初期，擅长从物理图像、宏观架构或不同研究路线给出成体系的备选方案。',
+    '',
+    '### GPT 的优势（严密逻辑 · 精确编码 · 死磕细节）',
+    '- **精确写代码与复杂规则落地**：在多约束条件下编写数据处理脚本、状态机逻辑和自动化单元测试时，处理边界条件很严密。',
+    '- **死磕公式分母、单位与算术细账**：擅长逐行核对比较基准、物理量纲、有效数字和统计口径。',
+    '- **把问题变成最小测试或具体反例**：碰到疑似漏洞或争议结论时，擅长写出最小回归测试，或构造具体数字反例推翻错结论。',
+    '- **严格守住限制条件不跑题**：对“不外推未测工况”“只提问题清单，不改乱原文句子”这类禁区遵守得很稳。',
+    '',
+    '注：以上是日常高频推荐搭配。在 DualScholar V1.3.1 中，两边的角色支持双向互换，谁都能当主创、谁都能做独立复核。',
+    '',
+    '## 四种协作模式与双模型交接流程',
+    '',
+    modeMd,
+    '',
+    '## 开发实录：我们用 DualScholar 审查了它自己的代码',
+    '',
+    '开发 V1.1 时，GPT 完成候选实现，擅长跨文件看全局的 Gemini 只读审查了 5 份源码副本，找出 3 个边界漏洞；GPT 随后将它们写成 4 项回归测试，修复前全部失败，修复后全部通过：',
+    '',
+    '1. **前一步必选复核失败时的文件保护**：写入前核对所有必选阶段，缺失时只保留阶段草稿，原文件保持不变。',
+    '2. **派发编号冲突恢复**：冲突编号单独留作核查，查明真实任务号和派发号后可按实际运行记录补登。',
+    '3. **撤回未发出的预览**：撤回追问或修订预览后恢复原主创与首轮有效成果，不白扣派发次数。',
+    '',
+    '```sh',
+    "python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q",
+    '```',
+    '',
+    '## 使用条件与实测范围',
+    '',
+    '- **运行环境**：macOS 版 Orca，需本机可用的 Codex (GPT)、Antigravity (Gemini) 与 Python 3.9+（仅用标准库）。',
+    '- **验收覆盖**：已完成 GPT 与 Gemini 双向实机派发验收，内置 153 项离线单元测试。',
+    '- **边界说明**：只交接获准的简报与指定文件只读副本，完整聊天留在原主会话；默认每项任务最多派发 6 次工作助手。权限约束依赖任务协议，不提供操作系统级沙箱。'
+  ].join('\n') + '\n';
+}
+
+let selected = {host:"g", author:"g"};
+let activeFlow = "auto";
+let relayKind = "handoff";
+let parallelKind = "split";
+let installKind = "curl";
+let roleSwapped = false;
+
+const personCode = s => s === "GPT" ? "p" : "g";
+const currentHero = () => HERO_CASES.find(c => c.key === selected.host + selected.author);
+function cmdHtml(s){ return '<code>$dualscholar</code> ' + s.slice('$dualscholar'.length).trim(); }
+
+function renderHero(){
+  const c = currentHero();
+  document.querySelector('.sheet').dataset.who = selected.author;
+  $('section').textContent = c.section;
+  $('title').textContent = c.title;
+  $('given').textContent = c.given;
+  $('decision').textContent = c.decision;
+
+  let pHtml = '';
+  c.steps.forEach((st, idx) => {
+    pHtml += '<div class="pnode" data-who="'+personCode(st.who)+'"><b>'+st.who+'</b><span>'+st.role+'</span><small>'+st.good+'</small></div>';
+    if(idx < c.edges.length){
+      pHtml += '<div class="parr"><span>'+c.edges[idx]+'</span>'+arrSvg+'</div>';
+    }
+  });
+  $('path').innerHTML = pHtml;
+
+  $('facts').innerHTML = c.pair.map(v =>
+    '<div class="fact"><small>'+v[0]+'</small><div>' +
+    (v[3] ? '<del>'+v[1]+'</del>' : '<span class="before">'+v[1]+'</span>') +
+    '<strong>'+v[2]+'</strong></div></div>'
+  ).join('');
+
+  $('cmd').innerHTML = cmdHtml(c.cmd);
+  document.querySelectorAll('.switch button').forEach(b => {
+    b.setAttribute('aria-pressed', String(selected[b.parentNode.dataset.for] === b.dataset.who));
+  });
+}
+
+function renderFlow(announce){
+  $('relaySub').hidden = (activeFlow !== 'relay');
+  $('parallelSub').hidden = (activeFlow !== 'parallel');
+  document.querySelectorAll('#relaySub .sub-tab').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.sub === relayKind));
+  });
+  document.querySelectorAll('#parallelSub .sub-tab').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.psub === parallelKind));
+  });
+
+  const f = buildFlow(activeFlow, relayKind, parallelKind, roleSwapped);
+  $('fTitle').textContent = f.title;
+  $('fDesc').textContent = f.desc;
+  $('fCanvas').innerHTML = f.html;
+  $('fMeta').innerHTML =
+    '<div class="fmeta-card"><b>① 开场分工（V1.3.1）</b>' + f.meta.open + '</div>' +
+    '<div class="fmeta-card"><b>② 后台任务标题</b><code>' + f.meta.title + '</code></div>' +
+    '<div class="fmeta-card"><b>③ 双模型协作纪要</b>' + f.meta.recap + '</div>';
+  $('fExTitle').textContent = f.exTitle;
+  $('fExList').innerHTML = f.ex.map(x => '<li>'+x+'</li>').join('');
+  $('fPrompt').innerHTML = cmdHtml(f.cmd);
+  document.querySelectorAll('.flow-tab').forEach(b => {
+    b.setAttribute('aria-selected', String(b.dataset.flow === activeFlow));
+  });
+  if(announce){
+    $('srFlow').textContent = '已切换到 ' + f.name + (roleSwapped ? '（已互换角色）' : '');
+  }
+}
+
+function renderInstall(){
+  $('installCmd').textContent = INSTALL_CMDS[installKind];
+  document.querySelectorAll('.install-tab').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.inst === installKind));
+  });
+}
+
+function renderPrintFlows(){
+  $('printFlows').innerHTML = allSixSpecs().map(f =>
+    '<div class="p-block"><h3>'+f.name+'：'+f.title+'</h3><p>'+f.desc+'</p><ul>' +
+    f.ex.map(x => '<li>'+x+'</li>').join('') + '</ul></div>'
+  ).join('');
+}
+
+let toastTimer;
+function toast(text){
+  clearTimeout(toastTimer);
+  $('msg').textContent = text;
+  toastTimer = setTimeout(() => { $('msg').textContent = ''; }, 2400);
+}
+
+async function copyItem(which){
+  const map = {
+    cmd: currentHero().cmd,
+    modecmd: buildFlow(activeFlow, relayKind, parallelKind, roleSwapped).cmd,
+    install: INSTALL_CMDS[installKind],
+    brief: BRIEF_TEXT,
+    post: POST_TEXT,
+    reg: $('regcmd').textContent
+  };
+  const value = map[which];
+  let ok = false;
+  const prev = document.activeElement;
+  try{ if(navigator.clipboard){ await navigator.clipboard.writeText(value); ok = true; } }catch{}
+  if(!ok){
+    const t = document.createElement('textarea');
+    t.value = value;
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(t);
+    t.select();
+    t.setSelectionRange(0, t.value.length);
+    try{ ok = document.execCommand('copy'); }catch{}
+    t.remove();
+    prev?.focus({preventScroll:true});
+  }
+  if(ok){
+    const tips = {brief:'已复制项目简介', post:'已复制分享文案', reg:'已复制本地回归测试命令', install:'已复制一键安装命令'};
+    toast(tips[which] || '已复制指令，可粘贴到 Orca 主会话');
+  }else{
+    window.prompt('请选中文本并复制', value);
+  }
+}
+
+document.querySelectorAll('.switch button').forEach(b => {
+  b.onclick = () => { selected[b.parentNode.dataset.for] = b.dataset.who; renderHero(); };
+});
+document.querySelectorAll('.flow-tab').forEach(b => {
+  b.onclick = () => { activeFlow = b.dataset.flow; renderFlow(true); };
+});
+document.querySelectorAll('#relaySub .sub-tab').forEach(b => {
+  b.onclick = () => { relayKind = b.dataset.sub; renderFlow(true); };
+});
+document.querySelectorAll('#parallelSub .sub-tab').forEach(b => {
+  b.onclick = () => { parallelKind = b.dataset.psub; renderFlow(true); };
+});
+document.querySelectorAll('.install-tab').forEach(b => {
+  b.onclick = () => { installKind = b.dataset.inst; renderInstall(); };
+});
+$('swapRole').onclick = () => { roleSwapped = !roleSwapped; renderFlow(true); };
+document.querySelectorAll('[data-copy]').forEach(b => {
+  b.onclick = () => copyItem(b.dataset.copy);
+});
+$('save').onclick = () => {
+  const md = buildMarkdown();
+  const url = URL.createObjectURL(new Blob([md], {type:'text/markdown;charset=utf-8'}));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'DualScholar-v1.3.1-项目介绍.md';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+};
+
+renderHero();
+renderInstall();
+renderFlow(false);
+renderPrintFlows();
+</script>
+</body>
+</html>
