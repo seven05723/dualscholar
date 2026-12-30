@@ -1,0 +1,658 @@
+"""Task-scoped state. Preparing a job snapshots defaults without probing providers."""
+from __future__ import annotations
+
+import fcntl
+import time
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import tempfile
+from contextlib import contextmanager
+
+import division
+import delivery
+from delivery import digest
+import orca_transport
+import permissions
+import progress
+import minutes
+import selection
+from identity import window_choice
+from workflow import (AGENTS, VERSION, V13, V12_PLUS, check_close, family, incomplete_required_stage, plan, require,
+                      same_choice, spec, text, unstructured_history_gaps, valid_token)
+
+DONE = ("succeeded", "failed")
+AUTHOR_ROLES = ("author", "alternative", "deduce", "test", "position", "part", "merge")
+
+
+def save(root, state):
+    # Private atomic checkpoint so an interrupted dispatch cannot be mistaken for a new one.
+    with tempfile.NamedTemporaryFile(mode="w", dir=root, encoding="utf-8", delete=False) as tmp:
+        json.dump(state, tmp, ensure_ascii=False, indent=2)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+    os.replace(tmp.name, root / "state.json")
+
+
+@contextmanager
+def locked(folder):
+    root = Path(folder).resolve(strict=True)
+    require(root.is_dir() and root.stat().st_uid == os.getuid() and not root.stat().st_mode & 0o077,
+            "任务目录需归当前用户所有，且只允许当前用户访问。")
+    with (root / ".lock").open("r+") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        state = json.loads((root / "state.json").read_text(encoding="utf-8"))
+        require(state.get("version") in (*V12_PLUS, "1.1.1", "1.1.0", "1.0.1", "1.0.0") and state["root"] == str(root),
+                "任务版本或位置不匹配。")
+        state.setdefault("policy_version", state["version"])
+        # Resume a 1.0.0 job with its original choices, never today's personal defaults.
+        if state["version"] == "1.0.0":
+            state["selections"] = {j["who"]: {"requested_model": j.get("requested_model")}
+                                   for j in state["jobs"]}
+        state["plan"].setdefault("host", "gpt")
+        state.setdefault("budget", permissions.limits(state["brief"]))
+        state.setdefault("history", [])
+        state.setdefault("spent", sum(j["status"] != "prepared" for j in state["jobs"]))
+        if "ceiling" not in state:
+            if state.get("history"):
+                state["unverified_legacy_history"] = True
+            known_files = state.get("sources") or [str(Path(f).expanduser().resolve())
+                                                   for f in state["brief"].get("files", [])]
+            state["ceiling"] = permissions.derive_ceiling(state["brief"], known_files, file_sources)
+        if "locked_lead" not in state:
+            hist_locked = next((h["author"] for h in state.get("history", [])
+                                if h.get("locked_lead") and h.get("author") in AGENTS), None)
+            state["locked_lead"] = (state["brief"]["lead"] if state["brief"].get("locked_lead")
+                                    else hist_locked)
+        yield root, state
+
+
+def file_sources(brief):
+    sources = []
+    for filename in brief.get("files", []):
+        src = Path(filename).expanduser()
+        require(src.is_absolute() and not src.is_symlink() and src.is_file(),
+                "只允许清单明确列出的普通文件绝对路径，不接受目录或软链接。")
+        src = src.resolve(strict=True)
+        require(str(src) not in sources, "请去除清单中的重复文件。")
+        sources.append(str(src))
+    return sources
+
+
+def snapshot(jobdir, paths, expected=None):
+    copies, hashes = [], []
+    for n, name in enumerate(paths, 1):
+        src = Path(name)
+        require(not src.is_symlink() and src.is_file(), "原件已改变，需重新确认。")
+        dest = jobdir / (f"source-{n}" + src.suffix)
+        with src.open("rb") as fin, dest.open("xb") as fout:
+            shutil.copyfileobj(fin, fout)
+        dest.chmod(0o400)
+        copies.append(str(dest))
+        hashes.append(digest(dest))
+    require(expected is None or hashes == expected, "材料版本发生变化，请重新核实，不混用不同版本。")
+    return copies, hashes
+
+
+def check_artifact(brief, sources, prior=None):
+    if brief["need"] != "review":
+        return
+    ref = brief.get("signals", {}).get("artifact_ref", "")
+    require(isinstance(ref, str), "待审版本引用须为字符串。")
+    if ref.startswith("file:"):
+        path = Path(sources[int(ref[5:])-1])
+        require(path.stat().st_size > 0, "原稿为空，不能派发复核。")
+    if ref.startswith("stage:"):
+        key = ref[6:]
+        require(prior and key in prior.get("artifacts", {}), "缺少登记过的前序成果。")
+        import hashlib
+        require(hashlib.sha256(brief["packet"].encode()).hexdigest() == prior["artifacts"][key],
+                "待审稿与前序登记版本不一致。")
+
+
+def add_batch(root, state, assignments, parent=None, note=None):
+    require(assignments, "当前没有待派发任务。")
+    require(state.get("spent", 0) + len(assignments) <= state["budget"]["jobs"],
+            "达到本任务总调用上限。未派发。")
+    p = state["plan"]
+    if p.get("merge_required") and "merge" not in assignments.values() and not any(
+            j["role"] == "merge" for j in state["jobs"]):
+        require(state["spent"] + len(assignments) < state["budget"]["jobs"], "须为主创合并保留一次派发。")
+    if "file_hashes" not in state:
+        state["file_hashes"] = [digest(Path(f)) for f in state["sources"]]
+    permissions.constrain_sources(state)
+    index = state["batch"] + 1
+    created = []
+    try:
+        for who, role in assignments.items():
+            name = f"{index}-{who}"
+            jobdir = root / name
+            jobdir.mkdir(mode=0o700)
+            created.append(jobdir)
+            indices = permissions.source_indices(state["brief"], who)
+            files, hashes = snapshot(jobdir, [state["sources"][i] for i in indices],
+                                     [state["file_hashes"][i] for i in indices])
+            resources = permissions.granted(state["brief"], who, role)
+            tools = resources["tools"] if resources else []
+            sandbox = jobdir / "scratch" if "scratch" in tools else None
+            if sandbox:
+                sandbox.mkdir(mode=0o700)
+            request = spec(division.scoped(state["brief"], who, role), role, files, note, resources=resources,
+                           sandbox=str(sandbox) if sandbox else None, budget=state["budget"])
+            path = jobdir / "spec.md"
+            path.write_text(request, encoding="utf-8")
+            path.chmod(0o400)
+            state["jobs"].append({
+                "id": name, "who": who, "role": role, "status": "prepared",
+                "route": p["route"], "title_task": division.title_task(state["brief"], who, role),
+                "copy_hashes": hashes, **state["selections"][who],
+                **({"output": state["brief"]["signals"]["parts"][who]["output"]} if role == "part" else {}),
+                "parent": parent, "spec_hash": digest(path), "copies": files, "tools": tools,
+            })
+    except BaseException:
+        for directory in created:
+            shutil.rmtree(directory)
+        raise
+    state.update(batch=index, confirm=secrets.token_hex(8))
+
+
+def prepare(brief, work, owner=None):
+    p = plan(brief)
+    brief = dict(brief, need=p["need"])
+    all_sources = file_sources(brief)
+    check_artifact(brief, all_sources)
+    ceiling = permissions.derive_ceiling(brief, all_sources, file_sources)
+    permissions.check_ceiling(ceiling, brief, all_sources, p)
+    sources = all_sources if p["jobs"] else []
+    target = Path(work).resolve()
+    target.mkdir(mode=0o700, parents=True, exist_ok=True)
+    root = Path(tempfile.mkdtemp(prefix="ds-", dir=target))
+    try:
+        (root / ".lock").touch(mode=0o600)
+        state = {"version": VERSION, "policy_version": VERSION, "root": str(root), "brief": brief, "plan": p,
+                 "owner": owner, "budget": permissions.limits(brief), "ceiling": ceiling,
+                 "locked_lead": brief["lead"] if brief.get("locked_lead") else None,
+                 "started": time.time(), "history": [], "spent": 0,
+                 "delivery": delivery.reserve(brief, target, Path.cwd().resolve(), ceiling["files"]),
+                 "selections": selection.choices(brief, p["jobs"], owner),
+                 "sources": sources, "batch": 0, "jobs": [], "cwd": str(Path.cwd().resolve())}
+        if p["jobs"]:
+            add_batch(root, state, p["jobs"])
+        save(root, state)
+    except BaseException:
+        shutil.rmtree(root)
+        raise
+    return summary(root, state)
+
+
+def summary(root, state, preview=False):
+    result = {"run": str(root), "route": state["plan"]["route"], "lead": state["plan"]["lead"],
+              "host": state["plan"].get("host", "gpt"), "reason": state["plan"].get("reason"),
+              "budget": state.get("budget"), "used": state.get("spent"),
+              "stage": state["brief"].get("stage"), "prior_stages": len(state.get("history", [])),
+              "need": state["plan"]["need"], "jobs": [], "notice": progress.notice(state)}
+    result["routing_basis"] = state["plan"].get("routing_basis")
+    result["required"] = state["plan"]["required"]
+    result["opening_line"] = state["plan"].get("opening_line")
+    result["display_ready"] = state["plan"].get("display_ready")
+    if state.get("history"):
+        last = state["history"][-1]
+        result["transition"] = {"reason":last.get("reason"), "retained":last.get("retained", []),
+                                "additional_calls":state["plan"].get("estimated_calls")}
+    result["closing_line"] = progress.closing_line(state)
+    if state.get("final"):
+        result["receipt"] = state["final"]
+    elif state.get("interim"):
+        result["stage_receipt"] = state["interim"]
+    elif state["plan"]["blocked"]:
+        result["blocked"] = "本次只允许本地处理，未派发。说明缺失的协作。"
+    if state.get("withdrawn"):
+        result["withdrawn"] = state["withdrawn"]
+    if state.get("delivery"):
+        result["delivery"] = state["delivery"]
+    if state.get("confirm"):
+        result["confirm"] = state["confirm"]
+    for job in state["jobs"]:
+        info = {k: v for k, v in job.items() if k not in ("copies", "spec_hash", "copy_hashes", "report_digest") and v is not None}
+        if job.get("copies"):
+            info["materials"] = [Path(c).name for c in job["copies"]]
+        info["task_title"] = progress.title(job)
+        if preview and job["status"] == "prepared":
+            info["spec"] = (root / job["id"] / "spec.md").read_text(encoding="utf-8")
+        result["jobs"].append(info)
+    return result
+
+
+def find_job(state, name):
+    require(not state.get("final") and not state.get("interim"), "当前阶段已经结束。")
+    for j in state["jobs"]:
+        if j["id"] == name:
+            return j
+    raise ValueError("任务编号不属于当前会话。")
+
+
+def ensure_owner(state):
+    if state.get("owner"):
+        actual = os.environ.get("ORCA_AGENT_SESSION_ID", "").removeprefix("orca_session_id:")
+        require(state["owner"] == actual, "当前主会话不拥有此任务，不可代为操作。")
+    require(str(Path.cwd().resolve()) == state["cwd"], "请回到原任务工作区。")
+
+
+def verify_host(state):
+    ensure_owner(state)
+    require(state.get("owner"), "缺少原生主会话。离线预览不能直接派发助手或写入正式文件。")
+    host, owner = orca_transport.coordinator(state["plan"]["host"])
+    require(host == state["plan"]["host"] and owner == state["owner"], "主会话已改变。")
+
+
+def dispatch(root, state, confirm):
+    if confirm is None:
+        return summary(root, state, preview=True)
+    jobs = [j for j in state["jobs"] if j["status"] == "prepared"]
+    require(not state.get("final") and jobs and confirm == state.get("confirm"),
+            "未获得当前批次确认或已经派发。禁止重发。")
+    require(str(Path.cwd().resolve()) == state["cwd"], "工作目录已改变。回到创建任务时的工作区再派发。")
+    require(state["brief"]["share"] in ("brief", "files"), "没有跨模型授权。")
+    for job in jobs:
+        folder = root / job["id"]
+        require(not folder.is_symlink() and (root / job["id"]).resolve().parent == root,
+                "派发路径异常。")
+        packet = folder / "spec.md"
+        require(not packet.is_symlink() and digest(packet) == job["spec_hash"], "简报在预览后发生变化。")
+        paths = [Path(c) for c in job["copies"]]
+        require(all(c.parent == folder and not c.is_symlink() for c in paths)
+                and [digest(c) for c in paths] == job.get("copy_hashes", state["file_hashes"]), "材料副本在预览后发生变化。")
+    verify_host(state)
+    for job in jobs:
+        if job.get("parent") or job.get("selection_source") not in ("window", "window_unknown"):
+            continue
+        current = window_choice(state["owner"], state["plan"]["host"])
+        require(current and current.get("model") and current["model"] == job.get("requested_model")
+                and same_choice("effort", current.get("effort"), job.get("requested_effort")),
+                "主窗口型号或档位未知或已改变，整批未启动。请核实后重新准备或明确指定同侧助手。")
+    if "minutes" in state["budget"]:
+        require(time.time() < state["started"] + state["budget"]["minutes"] * 60, "已到时间上限，禁止新派发。")
+    if state["sources"]:
+        require([digest(Path(p)) for p in state["sources"] if not Path(p).is_symlink()]
+                == state["file_hashes"], "原始材料已改变，请核实后重新准备。")
+    orca_transport.preflight(jobs)
+    state["spent"] += len(jobs)
+    for job in jobs:
+        state["selections"][job["who"]]["requested_effort"] = job.get("requested_effort")
+        job["start_ms"] = int(time.time() * 1000)
+        job["status"] = "sending"
+    del state["confirm"]
+    save(root, state)
+    orca_transport.launch(root, jobs)
+    # Do not bind an ambiguous number to a second job. In a parallel collision,
+    # neither new receipt is authoritative until independently reconciled.
+    ids = [j.get("dispatchId") for j in state["jobs"]] + previous_ids(state)
+    for job in jobs:
+        number = job.get("dispatchId")
+        if number and ids.count(number) > 1:
+            for key, audit in (("dispatchId", "conflicting_dispatch_id"),
+                               ("taskId", "conflicting_task_id"), ("runId", "conflicting_run_id")):
+                if key in job:
+                    job[audit] = job.pop(key)
+            for field in ("agent", "model", "effort", "model_source", "effort_source", "mismatch",
+                          "model_notice", "next", "nextCommands"):
+                job.pop(field, None)
+            job.update(status="unknown", reason="回执编号重复。核实独立派发与身份后登记，禁止重发。")
+    save(root, state)
+    return summary(root, state)
+
+
+def identity(job, recovery, verified_model, verified_effort):
+    """A missing field can be supplied from the matching native session, never by guessing."""
+    result = {}
+    for key, supplied in (("model", verified_model), ("effort", verified_effort)):
+        actual = job.get(key)
+        requested = job.get("requested_" + key)
+        if supplied is not None:
+            require(valid_token(supplied) and text(recovery), "人工核对型号或档位需同时提供 --recovery 依据。")
+            refine = (key == "model" and text(actual) and actual.lower() == job["who"]
+                      and family(job["who"], supplied) and supplied.lower() != job["who"])
+            require(not actual or same_choice(key, actual, supplied) or refine, "人工核实信息与回执不符。")
+            if not actual or refine:
+                result[key] = supplied
+                result[key + "_source"] = "native_check"
+                actual = supplied
+        if key == "model":
+            require(family(job["who"], actual), "助手身份待核实。请提供 --verified-model 和 --recovery。")
+        if requested:
+            require(same_choice(key, actual, requested), "尚未核实指定型号或档位，请对照原生会话补充实际值与 --recovery。")
+    return result
+
+
+def identify(root, state, name, dispatch_id, recovery, verified_model, verified_effort=None):
+    job = find_job(state, name)
+    require(job["status"] == "waiting" and text(dispatch_id) and dispatch_id == job.get("dispatchId")
+            and not job.get("mismatch"), "只能核对本次已派发、尚未登记回报的对应助手。")
+    require(not any(j is not job and j.get("dispatchId") == dispatch_id for j in state["jobs"]),
+            "派发编号与另一任务重复，不能登记身份。")
+    fields = identity(job, recovery, verified_model, verified_effort)
+    require(fields, "当前回执已有相同的身份信息。")
+    job.update(fields, identity_evidence=recovery)
+    job.pop("model_notice", None)
+    save(root, state)
+    return summary(root, state)
+
+
+def save_report(folder, content):
+    """After an interruption, accept only the exact previously stored report."""
+    require(not folder.is_symlink() and folder.is_dir(), "回报目录异常。")
+    dest = folder / "report.txt"
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
+        temp = Path(f.name)
+        try:
+            f.write(content.encode("utf-8"))
+            f.flush()
+            os.fsync(f.fileno())
+            try:
+                os.link(temp, dest)
+            except FileExistsError:
+                require(not dest.is_symlink() and dest.is_file() and dest.stat().st_nlink == 1
+                        and dest.read_bytes() == content.encode("utf-8"),
+                        "发现冲突的待登记回报。请核对原件，不可覆盖。")
+        finally:
+            temp.unlink(missing_ok=True)
+    return dest
+
+
+def record(root, state, name, dispatch_id, report, failed=False, recovery=None,
+           verified_model=None, verified_effort=None, task_id=None, access=None):
+    job = find_job(state, name)
+    require(text(report), "需记录实际回报或已确认的失败原因。")
+    require(job["status"] in ("waiting", "unknown", "sending"), "当前状态不接受结果或重复回报。")
+    if job["status"] != "waiting":
+        require(text(recovery), "派发状态不明。请查验 Orca 任务编号和回执并注明核实依据。")
+    expected = job.get("dispatchId")
+    if task_id is not None or (state.get("owner") and dispatch_id is not None):
+        require(text(task_id) and (not job.get("taskId") or job["taskId"] == task_id),
+                "需同时核对 worker_done 的任务编号和派发编号。")
+    if dispatch_id is None:
+        require(failed and not expected and job["status"] in ("unknown", "sending") and text(recovery),
+                "仅在已核实未创建派发、无已知编号并提供 --failed 和 --recovery 时可省略编号。")
+    else:
+        require(text(dispatch_id) and (not expected or dispatch_id == expected), "派发编号不匹配。")
+        require(dispatch_id not in previous_ids(state)
+                and not any(j.get("dispatchId") == dispatch_id and j is not job for j in state["jobs"]),
+                "该回报已经归属于其他任务。")
+    require(not job.get("mismatch") or failed, "助手或型号不符，不可作为成功结果。")
+    require(not failed or (verified_model is None and verified_effort is None),
+            "失败登记不应标为已核实型号。")
+    verified = {} if failed else identity(job, recovery, verified_model, verified_effort)
+    if not failed and state["version"] not in ("1.0.0", "1.0.1"):
+        require([digest(Path(c)) for c in job["copies"] if not Path(c).is_symlink()]
+                == job.get("copy_hashes", state.get("file_hashes", [])), "回报前副本发生变化，不能采信。")
+        job["access"] = permissions.check_access(job, report, access)
+    if task_id:
+        job["taskId"] = task_id
+    dest = save_report(root / name, report)
+    job.update(status="failed" if failed else "succeeded", report=str(dest), report_digest=digest(dest), **verified)
+    if dispatch_id is not None:
+        job["dispatchId"] = dispatch_id
+    if failed or job.get("model"):
+        job.pop("model_notice", None)
+    if recovery:
+        job["recovery"] = recovery
+    save(root, state)
+    return summary(root, state)
+
+
+def cancel(root, state, reason):
+    """Only cancel a never-sent batch. Interrupted sends must be reconciled."""
+    jobs = [j for j in state["jobs"] if j["status"] == "prepared"]
+    require(not state.get("final") and not state.get("interim") and jobs and state.get("confirm")
+            and text(reason), "只可撤回确定尚未发出的批次，并注明原因。")
+    for job in jobs:
+        if job.get("parent") and job["role"] in ("focus", "revise", "merge"):
+            # Retain the preview on disk and its audit entry, never count it as work.
+            state.setdefault("withdrawn", []).append({
+                "id": job["id"], "who": job["who"], "role": job["role"],
+                "reason": reason, "sent": False, "stage": state["brief"].get("stage")})
+            if "prior_lead" in job:
+                state["plan"]["lead"] = job["prior_lead"]
+            state["jobs"].remove(job)
+        else:
+            job.update(status="failed", reason=reason, sent=False)
+    del state["confirm"]
+    save(root, state)
+    return summary(root, state)
+
+
+def follow(root, state, who, role, note, issue=None):
+    jobs = state["jobs"]
+    require(not state.get("final") and not state.get("interim") and jobs
+            and not any("written" in v for v in state.get("delivery", {}).values())
+            and all(j["status"] in DONE for j in jobs),
+            "需先收齐首轮回报，本地任务或已关闭的任务不可追问。")
+    require(all(j["status"] == "succeeded" for j in jobs), "存在失败回报，保留缺口，勿自动启动更多任务。")
+    require(role in ("focus", "revise", "merge") and text(note), "提供关键分歧或有依据的修订意见。")
+    require(state["plan"]["route"] != "solo" or role == "revise",
+            "单方主创只接受一次必要的修订，不追加双边质询。")
+    require(not any(j["role"] == role or j["role"] == "revise" for j in jobs)
+            and (role == "merge" or all(role not in item["followed"] for item in state.get("history", []))),
+            "每项任务最多一次聚焦质询、一次必要的主创修订。")
+    target = [j for j in jobs if j["who"] == who]
+    require(target, "只可继续本次实际参与的助手。")
+    if role != "merge" and any(j["role"] == "merge" for j in jobs):
+        require(role == "revise", "已交主创合并，不能再次质询。")
+    require(not issue or role == "revise", "质询无需修订类型。")
+    if role == "merge":
+        require(state["plan"].get("merge_required") and state["plan"]["lead"] == who,
+                "仅可将两路成果交给指定的对侧合并主创。")
+    if role == "revise":
+        require(not state["plan"].get("merge_required") or any(j["role"] == "merge" for j in jobs),
+                "先按约定合并，不能用修订替代合并。")
+        locked = state.get("locked_lead") or (state["brief"].get("lead") if state["brief"].get("locked_lead") else None)
+        require(not locked or who == locked, "已锁定主创，不能由另一方修订定稿。")
+        require(state["version"] in ("1.0.0", "1.0.1") or issue in ("fact", "logic", "test", "requirement"),
+                "仅有事实、推导、测试或明确要求方面的实质问题可发起修订，请用 --issue 说明。")
+        require(target[0]["role"] in AUTHOR_ROLES and state["plan"]["lead"] in ("open", who),
+                "审查者或材料整理者不能接管定稿。")
+    add_batch(root, state, {who: role}, parent=target[-1]["dispatchId"], note=note)
+    if role == "revise":
+        state["jobs"][-1]["prior_lead"] = state["plan"]["lead"]
+        state["plan"]["lead"] = who
+        state["jobs"][-1]["issue"] = issue
+    save(root, state)
+    return summary(root, state)
+
+
+def previous_ids(state):
+    return [n for stage in state.get("history", []) for n in stage["ids"]]
+
+
+def overall(state, result):
+    unresolved = {}
+    for item in state.get("history", []):
+        for claim, entry in item.get("verification", {}).items():
+            if entry.get("method") == "unresolved":
+                unresolved[claim] = entry["evidence"]
+            elif entry.get("method") in ("source", "test", "calculation"):
+                if claim in unresolved and not item.get("decisions"):
+                    continue  # Old snapshots without a resolution basis cannot clear a claim.
+                unresolved.pop(claim, None)
+    cleared_prior = []
+    for claim, entry in result.get("verification", {}).items():
+        if entry.get("method") in ("source", "test", "calculation"):
+            if claim in unresolved:
+                cleared_prior.append(claim)
+            unresolved.pop(claim, None)
+        elif entry.get("method") == "unresolved":
+            unresolved.pop(claim, None)
+    if cleared_prior:
+        require(result.get("decisions"), "消解前序阶段的未决核验项须在 decisions 记录补证依据与适用范围。")
+    for claim, evidence in unresolved.items():
+        note = f"{claim} — {evidence}"
+        if note not in result["open"]:
+            result["open"].append(note)
+        if result["outcome"] == "complete":
+            result["outcome"] = "open"
+    for gap in unstructured_history_gaps(state):
+        if gap not in result["open"]:
+            result["open"].append(gap)
+        if result["outcome"] == "complete":
+            result["outcome"] = "open"
+    if incomplete_required_stage(state):
+        result["outcome"] = "partial"
+        for stage in state.get("history", []):
+            for part in stage.get("outputs", []):
+                if part["status"] == "failed":
+                    result["open"].append(f'{stage["stage"]}的{part["output"]}未交付，补做内容单列。')
+        result["open"].append("先前明确要求的协作有缺失，未计作完整完成。")
+
+
+def finalize(state, result):
+    result["stages"] = state.get("history", [])
+    if state.get("withdrawn"):
+        result["withdrawn"] = state["withdrawn"]
+    result["closing_line"] = progress.closing_line(state, result)
+    result["minutes"] = minutes.render(state, result)
+    state["final"] = result
+
+
+def seal(root, state):
+    require(state.get("interim") and not state.get("final"), "只有已登记的阶段可直接结束。")
+    require(not state.get("unverified_legacy_history"),
+            "旧版跨阶段状态缺少初始授权上限与主创锁记录，请检查历史记录。")
+    result = state.pop("interim")
+    locked = state.get("locked_lead") or (state["brief"].get("lead") if state["brief"].get("locked_lead") else None)
+    if locked:
+        require(result.get("author") in (locked, "undecided"), "不可替换用户锁定的主创。")
+    overall(state, result)
+    finalize(state, result)
+    save(root, state)
+    return summary(root, state)
+
+
+def finish(root, state, report, interim=False):
+    require(not state.get("final") and not state.get("interim"), "任务已结束，请查看原有回执。")
+    require(not state.get("unverified_legacy_history"),
+            "旧版跨阶段状态缺少初始授权上限与主创锁记录，请检查历史记录。")
+    require(isinstance(report, dict), "需要结构化交付依据。")
+    core = {k: v for k, v in report.items() if k != "delivery_checks"}
+    require("approved" not in state or core == state["approved"], "交付依据与写入前核准记录不符。")
+    result = check_close(state, core)
+    result["artifacts"] = {j["id"]:j["report_digest"] for j in state["jobs"]
+                           if j.get("report_digest") and j["id"] in result["models"]}
+    result["outputs"] = [{"job":j["id"], "output":j["output"], "status":j["status"]}
+                         for j in state["jobs"] if j.get("output")]
+    signals = state["brief"].get("signals", {})
+    if state["plan"]["need"] == "handoff" and signals.get("upstream"):
+        result["outputs"].extend({"job":j["id"], "output":signals["upstream"], "status":j["status"]}
+                                 for j in state["jobs"] if j["role"] == "evidence")
+    if interim:
+        # Validate any resolution even when the next stage omits this claim.
+        overall(state, dict(result, open=list(result["open"])))
+    else:
+        overall(state, result)
+    if (state.get("delivery") and result["outcome"] != "complete"
+            and not any("written" in v for v in state["delivery"].values())
+            and not report.get("delivery_checks")):
+        result["open"].append("未正式交付文件。")
+    else:
+        checked = delivery.verify(state, report)
+        if checked:
+            result["delivery_checks"] = checked
+            for name, proof in checked.items():
+                if not proof["passed"]:
+                    result["open"].append(f'{name} 未通过最终核验。{proof["evidence"]}')
+                    if result["outcome"] == "complete":
+                        result["outcome"] = "open"
+    result["calls"] = state["spent"]
+    if interim:
+        require(not state.get("delivery"), "正式写入只在最终阶段进行。")
+        result["minutes"] = minutes.render(state, result)
+        state["interim"] = result
+    else:
+        finalize(state, result)
+    save(root, state)
+    return summary(root, state)
+
+
+def advance(root, state, brief, reason, reassign=False):
+    """Same owner, ledger and time budget. A stage sees only a fresh public allowlist."""
+    require(not state.get("unverified_legacy_history"),
+            "旧版跨阶段状态缺少初始授权上限与主创锁记录，不可继续推进阶段。")
+    prior = state.get("interim")
+    require(prior and not state.get("final") and text(reason), "请先 finish --stage，再说明阶段交接理由。")
+    require(isinstance(brief, dict) and text(brief.get("stage")), "请指明新阶段名称。")
+    require("ceiling" not in brief, "任务级授权上限只能在 prepare 时设定，阶段切换不能修改。")
+    old = state["brief"]
+    host = state["plan"]["host"]
+    require(brief.get("host", host) == host, "任务中途不能更换协调者。")
+    require("budget" not in brief or brief["budget"] == state["budget"], "交接不能重置调用预算。")
+    locked = state.get("locked_lead") or (old.get("lead") if old.get("locked_lead") else None)
+    if locked:
+        require(brief.get("lead") == locked and brief.get("locked_lead") is True,
+                "已锁定主创，后续阶段须保持同一 lead 且维持 locked_lead。")
+    policy = state.get("policy_version", state["version"])
+    legacy = policy not in V12_PLUS
+    if reassign:
+        require(not any(item["reassign"] for item in state["history"]), "已用完一次计划外重分工。")
+        require(not legacy or not state["plan"]["required"] or (brief.get("mode", "auto") != "auto"
+                                                or brief.get("both")), "不能自动取消明确要求的协作。")
+    else:
+        known = {old.get("stage", "起始阶段")} | {s["stage"] for s in state["history"]}
+        structured = (not legacy and prior["outcome"] == "open" and prior.get("collab_complete")
+                      and prior.get("free_open") == [] and prior.get("open") and
+                      all(any(v["method"] == "unresolved" and gap == k + " — " + v["evidence"]
+                              for k, v in prior["verification"].items()) for gap in prior["open"]))
+        require((prior["outcome"] == "complete" or structured) and brief["stage"] not in known,
+                "常规交接要求前一阶段完整完成，且使用新阶段名称。")
+    brief = dict(brief, host=host, budget=state["budget"])
+    reviewed = any(item.get("collab_complete") and any(
+        w["status"] == "succeeded" for w in item.get("partner_work", []))
+        for item in state["history"] + [prior])
+    fresh = plan(brief, legacy=legacy, v12=policy == "1.2.0", reviewed=reviewed and not reassign)
+    if not legacy and reassign and state["plan"]["required"]:
+        require(fresh["required"] and fresh["jobs"], "不能取消必需协作。")
+    brief["need"] = fresh["need"]
+    stage_sources = file_sources(brief)
+    permissions.check_ceiling(state["ceiling"], brief, stage_sources, fresh)
+    if policy in V13:
+        check_artifact(brief, stage_sources, prior)
+        completed = [o["output"] for stage in state["history"] + [prior]
+                     for o in stage.get("outputs", []) if o["status"] == "succeeded"]
+        requested = [v["output"] for v in brief.get("signals", {}).get("parts", {}).values()]
+        if fresh["need"] == "handoff" and fresh["lead"] == host:
+            requested.append(brief.get("signals", {}).get("upstream"))
+        require(not set(completed).intersection(requested), "不可重复派发已交付的子成果。")
+    if reassign:
+        old_files = state.get("sources") or [str(Path(f).expanduser().resolve()) for f in old.get("files", [])]
+        permissions.check_reassignment(old, brief, fresh, old_files, stage_sources)
+        require((fresh["route"], fresh["lead"], fresh["jobs"]) !=
+                (state["plan"]["route"], state["plan"]["lead"], state["plan"]["jobs"]),
+                "请调整实际分工，不能借此重发同一任务。")
+    if brief.get("locked_lead"):
+        state["locked_lead"] = brief["lead"]
+    jobs = state["jobs"]
+    state["history"].append({
+        "stage": old.get("stage", "起始阶段"), "host": host,
+        "need":state["plan"]["need"], "outputs":prior.get("outputs", []),
+        "artifacts":prior.get("artifacts", {}), "contributions":prior.get("contributions"),
+        "retained":[j.get("output",j["id"]) for j in jobs if j["id"] in prior["models"]],
+        "route": prior["route"], "outcome": prior["outcome"],
+        "collab_complete": prior.get("collab_complete", prior["outcome"] == "complete"),
+        "author": prior["author"], "partner_work": prior.get("partner_work", []),
+        "routing_basis": prior.get("routing_basis"),
+        **({"free_open": prior["free_open"]} if "free_open" in prior else {}),
+        "required": state["plan"]["required"], "locked_lead": bool(locked or old.get("locked_lead")),
+        "open": prior["open"], "impact": prior["impact"],
+        "models": prior["models"], "verification": prior["verification"], "decisions": prior["decisions"],
+        "reason": reason, "reassign": reassign,
+        "ids": [j["dispatchId"] for j in jobs if j.get("dispatchId")],
+        "followed": [j["role"] for j in jobs if j["role"] in ("focus", "revise", "merge")]})
+    state.pop("file_hashes", None)
+    state.pop("interim")
+    state.update(brief=brief, plan=fresh, jobs=[], selections=selection.choices(brief, fresh["jobs"], state.get("owner"), legacy=legacy),
+                 delivery=delivery.reserve(brief, root.parent, Path(state["cwd"]), state["ceiling"]["files"]),
+                 sources=stage_sources if fresh["jobs"] else [], version=VERSION)
+    if fresh["jobs"]:
+        add_batch(root, state, fresh["jobs"])
+    save(root, state)
+    return summary(root, state)

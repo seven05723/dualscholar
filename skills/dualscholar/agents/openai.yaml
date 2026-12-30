@@ -1,0 +1,5 @@
+interface:
+  display_name: "DualScholar"
+  short_description: "在 GPT 或 Gemini 中手动发起双向接力、同题或互补并行与交叉质询，可选搭档及档位"
+policy:
+  allow_implicit_invocation: false
