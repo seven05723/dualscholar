@@ -1,5 +1,7 @@
 # DualScholar
 
+**让 Gemini 和 GPT 各干最拿手的事，彼此补位、交叉把关。**
+
 **面向学术科研的 GPT × Gemini 智能双模型协作 Skill，基于任务语义理解与十二维模型能力档案，实现智能分工、优势互补与交叉验证。**
 
 [![Version](https://img.shields.io/badge/version-V1.4.0-2563eb)](#v140-智能语义路由)
