@@ -6,8 +6,8 @@ import re
 
 from progress import ROLES
 
-VERSION = "1.3.2"
-V13 = (VERSION, "1.3.1", "1.3.0")
+VERSION = "1.3.3"
+V13 = (VERSION, "1.3.2", "1.3.1", "1.3.0")
 V12_PLUS = V13 + ("1.2.0",)
 TRIGGERS = ("$dualscholar", "/dualscholar")
 AGENTS = {"gpt": "codex", "gemini": "antigravity"}
@@ -20,7 +20,7 @@ DEFAULT_NEED = {"auto": "none", "relay": "review", "parallel": "alternatives", "
 PUBLIC = ("goal", "criteria", "limits", "sources", "terms", "checks")
 PRIVATE = {"invocation", "mode", "need", "focus", "lead", "both", "value", "share",
            "files", "packet", "models", "efforts", "host", "deducer", "resources",
-           "budget", "targets", "stage", "locked_lead", "ceiling", "signals", "solo_reason", "solo_basis"}
+           "budget", "targets", "stage", "locked_lead", "ceiling", "signals", "keep_open", "solo_reason", "solo_basis"}
 PROMPTS = {
     "part": "按共同接口独立完成本路子成果。给出可合并内容、验收依据及未决项。区分设计、执行和实际结果。",
     "merge": "按核准的交接内容合并两路成果，交付完整定稿、采纳依据和未决项。",
@@ -91,6 +91,8 @@ def plan(b, *, legacy=False, reviewed=False, preview=False, v12=False):
     """Host supplies semantic intent. Explicit modes and authors outrank the defaults."""
     require(isinstance(b, dict) and b.get("invocation") in TRIGGERS,
             "仅接受当前用户明确调用的任务。")
+    from permissions import expand
+    b = expand(b)
     extra = b.keys() - set(PUBLIC) - PRIVATE
     require(not extra, "简报含未知字段，请移除历史、私有笔记或拼写错误的字段。")
     require(text(b.get("goal")) and b.get("criteria"), "缺少目标或验收要求。")
@@ -173,6 +175,7 @@ def plan(b, *, legacy=False, reviewed=False, preview=False, v12=False):
     if "packet" in b:
         require(packet_needed and text(b["packet"]), "当前阶段不接收另一方答案或私有笔记。")
     require(set(models) <= set(jobs), "本阶段没有对应的工作助手，不能用工作助手参数切换主会话。")
+    require(type(b.get("keep_open", False)) is bool, "keep_open 只能为布尔值。")
     blocked = bool(jobs) and permission == "local"
     from permissions import validate_resources
     validate_resources(b, jobs)
@@ -341,6 +344,7 @@ def check_close(state, report):
             outstanding.append(f'{j["id"]} 未完成，不能计作已复核。')
             continue
         if (j.get("mismatch") or not family(j["who"], j.get("model"))
+                or (j["model"].lower() == j["who"])
                 or any(j.get("requested_" + k) and not same_choice(k, j["requested_" + k], j.get(k))
                        for k in ("model", "effort"))):
             outstanding.append(f'{j["id"]} 模型或档位尚未核实。')

@@ -103,6 +103,7 @@ def advise(task):
     host, other = b["host"], partner(b["host"])
     s = b.get("signals", {})
     try:
+        b = permissions.expand(b)
         p = plan(b, preview=True)
         require(not p["blocked"], "缺少跨模型共享授权。")
         ceiling = permissions.derive_ceiling(b, b.get("files", []), lambda x: x["files"])

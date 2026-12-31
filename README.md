@@ -2,7 +2,7 @@
 
 **让 Gemini 和 GPT 各干最拿手的事，彼此补位、交叉把关。**
 
-[![Version](https://img.shields.io/badge/version-V1.3.2-2563eb)](#v132-更新了什么)
+[![Version](https://img.shields.io/badge/version-V1.3.3-2563eb)](#v133-更新了什么)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B%20stdlib%20only-3776AB)](#运行环境与边界说明)
 [![Offline Tests](https://img.shields.io/badge/offline%20tests-unittest-0f766e)](#本地测试)
@@ -240,6 +240,26 @@ python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q
 
 ---
 
+## V1.3.3 更新了什么？
+
+- 在 Orca 里输入 `$dualscholar 检查本机环境，不派发任务`。自检显示两个技能入口、助手安装情况和窗口型号来源，不查询额度或模型目录。
+- 派发中断时，回到原主会话说 `$dualscholar 核对上次任务状态，不要重发`。需要原任务目录和原生回报。即使助手窗口已释放，也能用原任务编号核对仍存在的记录。只有家族名时无法完成具体型号核验。
+- 默认让 Orca 自动释放助手。明确说「本阶段保留助手窗口」才请求留窗。自动释放不保证侧栏历史消失。清理前可说 `$dualscholar 预览本次任务可以清理的副本`。确认后只回收核实过的只读输入和简报。
+- 窗口型号按当前目录校验，优先精确 ID。新推理档位可按目录识别。临时换型、档位冲突或信息不足时不自行降级。计算权限可用[单项简写](skills/dualscholar/references/permissions.md)，仍需实际授权和可用依据。
+
+### 故障速查
+
+| 遇到的提示或现象 | 下一步 |
+| --- | --- |
+| OFFLINE 或 HOST_UNKNOWN | 从 Orca 原生对话运行。独立终端只做自检或明确 host 的离线预览。 |
+| CLI_UNAVAILABLE、AGENT_MISSING 或 ENTRY_PATH | 检查 Orca CLI、助手安装及两个标准技能入口是否指向当前版本。 |
+| WINDOW_UNKNOWN 或档位冲突 | 同侧助手需要可靠窗口设置。核对窗口或明确指定同侧助手的具体型号和支持的档位。 |
+| 等待超时或缺少回执 | 用 `recover` 核对原派发。未知状态保留目录，禁止重发。仅未发送批次可用 `cancel`。 |
+| 达到派发预算或助手额度不足 | 保留已有结果和未核验项。若用户允许单方完成，明确标注未完成的复核。 |
+| 无法确认资源释放 | 保留副本和恢复记录，不强制关闭助手。 |
+
+[控制器自检、恢复和清理命令](skills/dualscholar/references/orca.md#自检留窗恢复与清理)
+
 ## V1.3.2 更新了什么？
 
 - 安装前检查 Python 版本与目录冲突，分别验证两个入口。全局技能目录也可能被其他客户端发现，实际派发须在 Orca 原生会话内完成。
@@ -262,7 +282,7 @@ python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q
 
 - **运行环境**：面向 **macOS** 上的 **Orca**，需本机已配置可用的 **Codex (GPT)**、**Antigravity (Gemini)** 与 **Python 3.9+**（纯标准库，零第三方依赖；Linux 命令分支已预留但未全量实测）。
 - **权限与安全边界**：只向搭档交接获准的任务简报与只读文件副本，不传整段聊天；默认每项任务最多 6 次工作助手派发，正式项目文件由主会话统一写入。跨模型隔离与只读限制依赖助手遵守协议，本 Skill **不提供操作系统级沙箱**，禁止跨端流转的机密材料请留在本地单侧处理。
-- **会话信息依赖**：当原生回执缺少运行时型号字段时，`scripts/identity.py` 会按 `ORCA_USER_DATA_PATH` 以只读模式（`?mode=ro`）查询本地会话元数据；运行身份缺失时保留未核实状态。同侧新助手自动继承窗口设置也需要可靠的型号信息，无法取得时整批暂停，可明确指定同侧助手型号。
+- **会话信息依赖**：当原生回执缺少运行时型号字段时，`scripts/identity.py` 会按 `ORCA_USER_DATA_PATH` 以只读模式（`?mode=ro`）查询本地会话元数据。可用 `DUALSCHOLAR_DISABLE_SQLITE=1` 禁用此读取；运行身份缺失时保留未核实状态。同侧新助手自动继承窗口设置也需要可靠的型号信息，无法取得时整批暂停，可明确指定同侧助手型号。
 
 ---
 

@@ -35,29 +35,34 @@ def inspect_local(*args):
     return data["result"]
 
 
-def coordinator(explicit=None):
+def coordinator(explicit=None, *, snapshot=None):
     """Detect a native chat by its own session ID, never the active tab or CLI default."""
     require(explicit is None or explicit in AGENTS, "未知协调者。")
     owner = os.environ.get("ORCA_AGENT_SESSION_ID", "").removeprefix("orca_session_id:")
     if not owner:
-        # V1/offline previews are GPT by default. A native chat cannot use this fallback.
+        # An offline preview has no implicit provider.
         require(not os.environ.get("ORCA_STRUCTURED_SESSION"), "主会话 ID 缺失，不能猜测协调者。")
         return explicit, None
     require(valid_token(owner), "会话 ID 无效。")
     response = inspect_local("agent", "show", "orca_session_id:" + owner)
+    require(isinstance(response.get("places"), list), "Orca 未提供可核对的主会话位置。")
     ids = {p.get("agent") for p in response.get("places", [])
-           if isinstance(p, dict) and p.get("orcaSessionId", owner) == owner}
+           if isinstance(p, dict) and p.get("orcaSessionId", owner) == owner
+           and isinstance(p.get("agent"), str)}
     require(response.get("orcaSessionId") == owner and len(ids) == 1, "无法确认唯一的主会话。")
     host = next((who for who, agent in AGENTS.items() if agent in ids), None)
     require(host is not None and explicit in (None, host), "主会话与指定协调者不符，停止交接。")
     # A provider may offer other model families, especially Antigravity.
     concrete = raw_session_model(owner, host)
     require(not concrete or family(host, concrete), "实际主会话模型不属于所需家族。请核实当前型号。")
+    if snapshot is not None:
+        snapshot.update(response)
     return host, owner
 
 
 def installed():
     data = inspect_local("agent", "installed")
+    require(isinstance(data.get("agents"), list), "Orca 未提供助手清单。")
     return [who for who, provider in AGENTS.items() if any(
         isinstance(o, dict) and o.get("id") == provider for o in data.get("agents", []))]
 
@@ -83,8 +88,13 @@ def preflight(jobs):
     for job in jobs:
         if job.get("requested_model") and not job.get("parent"):
             model = job["requested_model"]
-            resolved = selection.resolve(models(job["who"]), model, job.get("requested_effort"))
-            require(resolved["model"] == model, "请使用目录中的准确型号 ID 重新准备。")
+            options = models(job["who"])
+            if job["who"] == "gemini" and job.get("selection_source") == "window":
+                resolved = selection.window_variant(options, model, job.get("requested_effort"))
+                job["requested_model"] = resolved["model"]
+            else:
+                resolved = selection.resolve(options, model, job.get("requested_effort"))
+                require(resolved["model"] == model, "请使用目录中的准确型号 ID 重新准备。")
             job["requested_effort"] = resolved.get("effort")
 
 
@@ -98,6 +108,8 @@ def command(job, spec_path):
     args = base + ["worker-start", "--environment", "local", "--worktree", "current",
                    "--agent", AGENTS[job["who"]], "--spec-file", str(spec_path),
                    "--task-title", progress.title(job), "--full", "--json"]
+    if job.get("keep_open"):
+        args.append("--keep-open")
     if job.get("requested_model"):
         args += ["--model", job["requested_model"]]
         if job.get("requested_effort"):
@@ -189,7 +201,7 @@ def start_one(job, directory):
             value["mismatch"] = "回执推理档位与指定值不符。"
         if "mismatch" in value:
             value.update(status="unknown", reason=value["mismatch"])
-        elif not actual or (job.get("requested_effort") and not value.get("effort")):
+        elif not actual or actual.lower() == job["who"] or (job.get("requested_effort") and not value.get("effort")):
             value["model_notice"] = "型号或指定档位待核实。按本次原生会话补充核对依据，不猜测。"
     return value
 

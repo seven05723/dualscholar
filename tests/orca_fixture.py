@@ -25,6 +25,13 @@ def main():
                                "outcome": "running" if case == "not-done" else "succeeded",
                                "provider": provider},
                 "worker": {"dispatchId": number, "residualResources": [{"sessionId": "worker-1"}]}}
+        if case in ("released", "retained", "reused", "gone"):
+            data["projection"]["resource"] = {"ownerDispatchId": number, "releaseState": "released"}
+            data["terminalResource"] = {"ownerDispatchId": "other" if case == "reused" else number,
+                                        "retainedReason": "user" if case == "retained" else None}
+            if case == "gone":
+                data["worker"] = None
+                data["projection"]["provider"] = None
         print(json.dumps({"ok": True, "result": data}))
         return 0
     if args[:2] == ["agent", "show"]:
@@ -45,7 +52,8 @@ def main():
             db.commit()
             db.close()
         print(json.dumps({"ok": True, "result": {"orcaSessionId": sid, "places": [
-            {"agent": os.environ.get("DS_HOST", "antigravity"), "orcaSessionId": sid}]}}))
+            {"agent": os.environ.get("DS_HOST", "antigravity"), "orcaSessionId": sid,
+             **({"options": {"model": "gpt-fixture"}} if case == "public" else {})}]}}))
         return 0
     if args[:2] == ["agent", "installed"]:
         print(json.dumps({"ok": True, "result": {"agents": [{"id": "antigravity"}] +

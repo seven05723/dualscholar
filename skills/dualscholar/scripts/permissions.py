@@ -27,6 +27,23 @@ def limits(brief):
     return {"jobs": budget.get("jobs", 6), **budget}
 
 
+def expand(brief):
+    """An explicit declaration, never inferred from intent or a model's name."""
+    entries = brief.get("resources")
+    if not isinstance(entries, dict):
+        return brief
+    result = dict(entries)
+    for who, entry in entries.items():
+        if not isinstance(entry, dict) or "approved_compute" not in entry:
+            continue
+        require(set(entry) == {"approved_compute", "scope", "basis"}
+                and entry["approved_compute"] is True and text(entry["scope"]) and text(entry["basis"]),
+                "计算简写需明确授权、操作范围和可用依据，不可混合其他权限。")
+        result[who] = dict(need=["compute"], allow=["compute"], available=["compute"],
+                           scope=entry["scope"], basis=entry["basis"])
+    return dict(brief, resources=result)
+
+
 def validate_resources(brief, jobs):
     require(len(jobs) <= limits(brief)["jobs"], "本批超出任务总调用上限。")
     resources = brief.get("resources", {})

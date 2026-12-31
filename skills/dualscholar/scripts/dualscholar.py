@@ -10,6 +10,7 @@ import sys
 
 import advisor
 import identity
+import maintenance
 import orca_transport
 import delivery
 import selection
@@ -41,11 +42,15 @@ def parser():
 
     def sub(name, help_text):
         cmd = commands.add_parser(name, help=help_text, allow_abbrev=False)
-        if name not in ("prepare", "models", "defaults", "probe", "advise"):
+        if name not in ("prepare", "models", "defaults", "probe", "advise", "doctor"):
             cmd.add_argument("run", help="prepare 返回的任务目录")
         return cmd
 
     sub("advise", "仅预览分工，不启动助手").add_argument("--task", required=True)
+    sub("doctor", "自检本地接入与窗口信息，不查型号目录，不派发")
+    sub("recover", "只读核对原派发并给出下一步，不重发或登记")
+    clean = sub("clean", "预览已结束任务可回收的只读副本与简报")
+    clean.add_argument("--confirm", help="核对清单后提供预览摘要")
     sub("probe", "核对当前主会话与已安装搭档，不查型号，不派发")
     models = sub("models", "查询搭档型号和档位，可能启动临时探测会话")
     models.add_argument("--for", dest="who", choices=tuple(AGENTS))
@@ -83,7 +88,7 @@ def parser():
     identify = sub("identify", "进行中补充原生会话已核实的身份，不登记回报")
     identify.add_argument("job", help="本次派发的工作助手")
     identify.add_argument("--dispatch-id", required=True, help="对应的实际派发编号")
-    identify.add_argument("--verified-model", required=True, help="核实的型号 ID，无型号要求时可填已核实的家族名")
+    identify.add_argument("--verified-model", required=True, help="核实的型号 ID，需具体型号")
     identify.add_argument("--verified-effort", help="已核实的推理档位")
     identify.add_argument("--recovery", required=True, help="对应原生会话的核实依据")
     record = sub("record", "登记已收到的原生 worker_done 或已确认的失败")
@@ -96,7 +101,7 @@ def parser():
     record.add_argument("--report", required=True, help="原始回报文本文件或 -")
     record.add_argument("--failed", action="store_true", help="实际回报为失败或已确认无法完成")
     record.add_argument("--recovery", help="注明原生会话、派发情况或失败的独立核实依据")
-    record.add_argument("--verified-model", help="回执缺型号时填写已核实的实际 ID，无型号要求时可填已核实的家族名")
+    record.add_argument("--verified-model", help="回执缺型号时填写已核实的实际 ID，需具体型号")
     record.add_argument("--verified-effort", help="回执缺指定档位时填写原生会话核实的实际档位")
     follow = sub("follow", "生成一次集中追问或原主创修订的预览")
     follow.add_argument("kind", choices=("focus", "revise", "merge"))
@@ -146,16 +151,21 @@ def record(args, root, state):
 def run(args):
     if args.command == "advise":
         return advisor.advise(obj(args.task))
+    if args.command == "doctor":
+        return maintenance.doctor()
     if args.command == "probe":
-        host, owner = orca_transport.coordinator()
+        snapshot = {}
+        host, owner = orca_transport.coordinator(snapshot=snapshot)
         if owner is None:
             return {"host": None, "partner": None, "verified_session": False, "version": VERSION,
                     "window_selection": {}, "mode": "offline",
                     "notice": "未识别 Orca 原生会话，仅支持明确 host 的离线预览。"}
-        return {"host": host, "window_selection": identity.window_choice(owner, host), "verified_session": bool(owner), "partner": partner(host),
+        return {"host": host, "window_selection": identity.window_info(owner, host, snapshot)[0], "verified_session": bool(owner), "partner": partner(host),
                 "installed": orca_transport.installed(), "version": VERSION}
     if args.command in ("models", "defaults"):
-        who = args.who or partner(orca_transport.coordinator()[0])
+        host = None if args.who else orca_transport.coordinator()[0]
+        require(args.who or host, "非 Orca 会话，请用 --for 明确指定搭档家族。")
+        who = args.who or partner(host)
     if args.command == "models":
         if args.effort is not None and not args.match:
             raise ValueError("核对档位需提供 --match。")
@@ -173,13 +183,18 @@ def run(args):
     if args.command == "prepare":
         brief = obj(args.brief)
         require(isinstance(brief, dict) and brief.get("invocation") in TRIGGERS, "仅接受明确调用。")
-        host, owner = orca_transport.coordinator(brief.get("host"))
+        snapshot = {}
+        host, owner = orca_transport.coordinator(brief.get("host"), snapshot=snapshot)
         require(host, "非 Orca 会话，请在离线预览简报中明确 host。实际协作请在 Orca 内启动。")
-        return session.prepare(dict(brief, host=host), args.work, owner)
+        return session.prepare(dict(brief, host=host), args.work, owner, snapshot=snapshot)
     with session.locked(args.run) as (root, state):
         if args.command == "status":
             return session.summary(root, state, args.preview)
         session.ensure_owner(state)
+        if args.command == "recover":
+            return maintenance.recover(root, state)
+        if args.command == "clean":
+            return maintenance.clean(root, state, args.confirm)
         if args.command == "cancel":
             return session.cancel(root, state, args.reason)
         if args.command == "seal":
@@ -223,8 +238,8 @@ def main():
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
-    if args.command in ("probe", "models", "defaults"):
-        label = {"probe": "核对环境", "models": "查询型号", "defaults": "管理搭档偏好"}
+    if args.command in ("probe", "models", "defaults", "doctor"):
+        label = {"doctor": "检查本地接入", "probe": "核对环境", "models": "查询型号", "defaults": "管理搭档偏好"}
         result["closing_line"] = "本次仅" + label[args.command] + "，未启动协作助手。"
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if args.command == "dispatch" and args.confirm and any(

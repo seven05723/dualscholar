@@ -144,8 +144,8 @@ class Integration(unittest.TestCase):
     def test_gemini_variant(self):
         self.env["DS_WINDOW"] = "gemini-fixture-high"
         p = self.prepare(host="gemini", mode="challenge")
-        self.assertEqual(p["jobs"][1]["requested_effort"], "high")
-        self.dispatch()
+        self.assertEqual(p["jobs"][1]["requested_model"], "gemini-fixture-high")
+        self.assertEqual(self.dispatch()["jobs"][1]["requested_effort"], "high")
 
     def test_explicit_no_effort_inheritance(self):
         self.env["DS_LEVEL"] = "high"

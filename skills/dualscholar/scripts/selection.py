@@ -52,9 +52,21 @@ def resolve(options, model, effort=None):
     if effort is not None:
         levels = [v for v in choice["efforts"] if valid_token(effort)
                   and v.casefold() == effort.casefold()]
-        require(len(levels) == 1, "目录没有确认唯一可用的推理档位。未自动改档。")
+        require(len(levels) == 1, "目录没有确认唯一可用的推理档位。未自动改档。请核对当前型号支持的档位，或明确仅指定型号。")
         return {"model": choice["id"], "effort": levels[0]}
     return {"model": choice["id"]}
+
+
+def window_variant(options, model, effort):
+    """A literal ID has priority over a provider's model-level composite."""
+    if any(row["id"] == model for row in options):
+        return resolve(options, model, effort)
+    candidates = [(row["id"], level) for row in options for level in row["efforts"]
+                  if model == row["id"] + "-" + level]
+    require(len(candidates) == 1, "无法按目录唯一拆分主窗口型号与档位，请核对后明确指定同侧助手。")
+    base, level = candidates[0]
+    require(not effort or level.casefold() == effort.casefold(), "主窗口型号后缀与档位冲突，请重新选择。")
+    return resolve(options, base, level)
 
 
 def config_path(who="gemini"):
@@ -101,7 +113,7 @@ def write_defaults(choice, who="gemini"):
     return choice
 
 
-def choices(brief, jobs, owner=None, *, legacy=False):
+def choices(brief, jobs, owner=None, *, legacy=False, snapshot=None):
     """Snapshot before preview. An explicit model replaces the entire saved pair."""
     result = {}
     for who in jobs:
@@ -110,7 +122,7 @@ def choices(brief, jobs, owner=None, *, legacy=False):
         source = "request" if model else "provider"
         if who == brief.get("host", "gpt") and not model and not legacy:
             from identity import window_choice
-            current = window_choice(owner, who) or {}
+            current = window_choice(owner, who, snapshot) or {}
             source = "window" if current.get("model") else "window_unknown"
             model, effort = current.get("model"), current.get("effort")
         elif who != brief.get("host", "gpt") and not model:

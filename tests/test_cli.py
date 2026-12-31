@@ -156,8 +156,8 @@ class OfflineCLI(unittest.TestCase):
         self.dispatch(code=2)
         self.record("1-gemini", code=2)
         self.finish(code=2)
-        self.record("1-gemini", extra=["--recovery", "已核对模拟派发编号和模型家族",
-                                      "--verified-model", "gemini"])
+        self.record("1-gemini", extra=["--recovery", "已核对模拟派发编号和实际型号",
+                                      "--verified-model", "gemini-fixture"])
         self.finish("gemini", decisions=["已复核"])
 
     def test_agent_mismatch_not_promoted(self):
@@ -319,9 +319,11 @@ class OfflineCLI(unittest.TestCase):
                       ["--verified-model", "not-gemini", "--recovery", "错误家族"]):
             self.record("1-gemini", extra=extra, code=2)
         self.finish(code=2)
-        result = self.record("1-gemini", extra=["--verified-model", "gemini",
-                                               "--recovery", "原生会话确认 Gemini 家族"])
-        self.assertIn("仅核实家族", result["notice"])
+        self.record("1-gemini", extra=["--verified-model", "gemini",
+                                       "--recovery", "仅核对家族"], code=2)
+        result = self.record("1-gemini", extra=["--verified-model", "gemini-fixture",
+                                               "--recovery", "原生会话确认具体型号"])
+        self.assertEqual(result["jobs"][0]["model"], "gemini-fixture")
         self.assertEqual(self.finish(decisions=["已复核"])["receipt"]["outcome"], "complete")
 
     def test_requested_does_not_prove_effective(self):
@@ -354,7 +356,7 @@ class OfflineCLI(unittest.TestCase):
         identify("gemini-fixture", 2, dispatch="wrong-job")
         identify("gemini-fixture", 2, evidence=" ")
         identify("other", 2)
-        self.assertIn("仅核实家族", identify("gemini", 0)["notice"])
+        identify("gemini", 2)
         result = identify("gemini-fixture", 0)
         self.assertEqual(result["jobs"][0]["status"], "waiting")
         self.assertNotIn("receipt", result)

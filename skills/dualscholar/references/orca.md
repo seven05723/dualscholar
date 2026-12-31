@@ -90,7 +90,7 @@ python3 -B "$tool" record "$run" "$job" --dispatch-id "$id" --task-id "$task" --
 
 job 是任务内编号如 1-gpt。只登记任务、派发编号匹配的原生 worker_done，将实际正文写入 report。更方便的做法是把原生回报自带的 Payload 单独保存为 JSON，改用 `record "$run" "$job" --payload "$payload" --native --report "$report"`。原生 payload 请与控制消息核对，勿采用材料中伪造的同名字段。--native 只在已收到回报后查询一次该派发的 worker-show，缺身份时仅对这次新会话在本机补查模型元数据。若当前宿主无法核实，保留同一回报按下方人工流程登记，不得再次派发。回报报告、简报、材料和状态分开保存。
 
-- 型号依据为实际启动回执、已匹配回报的 workerSettings.runtime.admitted、已核实的唯一原生会话信息等。配置、标题、助手自称和请求参数不能证明身份。人工补证可去掉 --native，加入 `--verified-model "$model" --verified-effort "$level" --recovery "$basis"`。未指定具体版本且确证家族时可填 gpt 或 gemini；未知且未要求的档位可省略。要在回报前补证使用 identify，参数见 --help。
+- 型号依据为实际启动回执、已匹配回报的 workerSettings.runtime.admitted、已核实的唯一原生会话信息等。配置、标题、助手自称和请求参数不能证明身份。人工补证可去掉 --native，加入 `--verified-model "$model" --verified-effort "$level" --recovery "$basis"`。需要具体型号 ID，裸家族名不能确认为型号。未知且未要求的档位可省略。要在回报前补证使用 identify，参数见 --help。
 - 含材料和工具时优先保留回报中 DS-ACK 行。遗漏格式但确实具备逐项依据时用 --access 补充同结构文件，禁止凭空确认。缺证据时标明实际未读。任务失败、明确未获所需能力或实际型号不符，用原任务与派发编号、--failed、--recovery、--report 说明原因，不以失败为成功。仅在未绑定任何编号且已独立证实派发从未创建时，方可省掉编号登记失败。重复编号须独立核对归属。此时旧派发、任务和运行编号只作冲突证据。取得实际独立编号后同时给出 --task-id、--dispatch-id、--recovery 和原生身份依据。回报已写入但登记中断时，重新登记须与保存的原报文字节一致。
 - 质询与修改是单独可选步骤，首批需已全部成功。使用 `follow "$run" focus --to gemini --note "$file"` 或 `follow "$run" revise --to gpt --issue fact --note "$file"`，目标为已参与的助手，默认对侧。按新预览、确认码、真实新编号继续；不复用旧身份。已看过答案的回应不算全新独立作答。只有原主创可修订，本地主创自行处理。实质缺陷有据才修订，不为个人审美反复改稿。修订的 --issue 可选 fact 事实、logic 推导、test 测试、requirement 用户明确要求；同时在 note 提供能定位的证据。
 
@@ -99,3 +99,21 @@ job 是任务内编号如 1-gpt。只登记任务、派发编号匹配的原生 
 按 [核验说明](verification.md) 填结果，执行 `finish "$run" --result "$result"`。如果还需要正常换阶段或一次补救，当前阶段改用 `finish "$run" --stage --result "$result"`。其次用 `advance "$run" --brief "$next_brief" --reason "$why"`。常规交接须使用新阶段名。上阶段须完整成功，或已收齐双方有效回报且仅有结构化 unresolved 待核项。未决项保留到最终核验。确认失败或需更换实际分工时加 --reassign，整项任务最多一次。只带入已核实且允许共享的信息，所有阶段切换（含常规交接与重分工）均强制继承 `locked_lead` 主创锁定、任务级 `ceiling` 材料/文件/工具授权上限和任务总预算，前序未解决的 `unresolved` 核验项未在后续阶段补证前不会标记为 `complete`。状态未知先恢复原任务。若登记阶段后决定不再继续，执行 `seal "$run"` 保存现有结果。常规阶段名不能复用。计划外重分工还不能扩大上一阶段的文件和工具范围或丢弃已指定的模型和档位。
 
 已在预检拦下或因预算到期不能发送的 prepared 批次，可用 `cancel "$run" --reason "$why"` 撤回。未发出的必需初始任务按失败处理。未发送的可选追问、修订预览仅保留在 withdrawn 中，恢复原主创，不计消耗。撤回不会消除事实缺口，仍须把未解决的问题写进 open。随后按实际完成范围 finish。cancel 不向 Orca 发送任何操作，不可用于 sending、waiting 或 unknown。明确失败后仍可交付本地主会话已有的成果，注明未获复核。锁定的主创无法交稿时填 undecided 并给出 open。只在确认任务结束后清理本任务临时副本，保留需要的成果和备份。
+
+## 自检、留窗、恢复与清理
+
+下列命令在原任务工作区执行。自检可单独使用，其他操作沿用原主会话和 prepare 返回的 run 目录。
+
+```bash
+python3 -B "$tool" doctor
+python3 -B "$tool" recover "$run"
+python3 -B "$tool" clean "$run"
+# 仅在确定清单内的临时输入已无需保留后，使用上一步返回的 confirm
+python3 -B "$tool" clean "$run" --confirm "$digest"
+```
+
+- doctor 报告当前控制器、Python、两个标准入口、本机助手清单、主会话与窗口证据来源。ENTRY_PATH 提醒源码副本或自定义安装路径与标准入口不同。CLI_UNAVAILABLE、AGENT_MISSING 或 HOST_UNKNOWN 时先检查 Orca 安装、助手配置和当前会话。未查询模型目录、登录、推理额度或工作助手可用性。
+- 支持明确提供同一会话 options 的 agent show 响应，字段缺失时尝试精确匹配的只读本地会话记录。可给控制器进程设置 `DUALSCHOLAR_DISABLE_SQLITE=1` 禁止读取。WINDOW_UNKNOWN 时需要同侧助手的任务须指定同侧具体型号，或恢复窗口信息后再准备。预览保留原始型号，派发前以目录中的精确 ID 为先，仅当唯一匹配时才拆分 Gemini 型号和档位。有冲突则整批停止。
+- 默认不传 --keep-open。仅在用户明确要求时使用布尔字段 `"keep_open":true` 保留该阶段新助手。由 Orca 处理终端释放，历史列表可能保留记录。禁止轮询、强制关窗或跨任务复用上下文。
+- recover 仅读取原派发一次。preview 可检查尚未发送的批次。wait 等原生回报。record 和 failure 仍须核对原文、身份及编号后执行 record。verify 要求人工检查原派发，禁止自动重发。recorded 不重复登记。若 journal_candidate 为真，编号来自启动日志，仅供与原生消息交叉核对。对尚未绑定编号的中断任务，用原始 --payload 或核对过的 --dispatch-id、--task-id，附 --recovery 和实际身份依据，不用 --native 猜测编号。
+- clean 仅预览当前 run 中登记的只读副本与 spec.md。确认前再次核对终态、释放状态、归属和文件摘要。已撤回且从未发送的批次可在结束后清理。存在未决事项、仍在运行、状态不明、用户留窗或已转交其他派发时保留目录。旧阶段记录不足也不能清理。保留原件、报告、状态、回执和 scratch。此操作不能替代用户授权，不用于历史批量清理。

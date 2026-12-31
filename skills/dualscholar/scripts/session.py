@@ -149,6 +149,7 @@ def add_batch(root, state, assignments, parent=None, note=None):
                 "route": p["route"], "title_task": division.title_task(state["brief"], who, role),
                 "copy_hashes": hashes, **state["selections"][who],
                 **({"output": state["brief"]["signals"]["parts"][who]["output"]} if role == "part" else {}),
+                "keep_open": state["brief"].get("keep_open", False),
                 "parent": parent, "spec_hash": digest(path), "copies": files, "tools": tools,
             })
     except BaseException:
@@ -158,7 +159,8 @@ def add_batch(root, state, assignments, parent=None, note=None):
     state.update(batch=index, confirm=secrets.token_hex(8))
 
 
-def prepare(brief, work, owner=None):
+def prepare(brief, work, owner=None, *, snapshot=None):
+    brief = permissions.expand(brief)
     p = plan(brief)
     brief = dict(brief, need=p["need"])
     all_sources = file_sources(brief)
@@ -176,7 +178,7 @@ def prepare(brief, work, owner=None):
                  "locked_lead": brief["lead"] if brief.get("locked_lead") else None,
                  "started": time.time(), "history": [], "spent": 0,
                  "delivery": delivery.reserve(brief, target, Path.cwd().resolve(), ceiling["files"]),
-                 "selections": selection.choices(brief, p["jobs"], owner),
+                 "selections": selection.choices(brief, p["jobs"], owner, snapshot=snapshot),
                  "sources": sources, "batch": 0, "jobs": [], "cwd": str(Path.cwd().resolve())}
         if p["jobs"]:
             add_batch(root, state, p["jobs"])
@@ -240,10 +242,10 @@ def ensure_owner(state):
     require(str(Path.cwd().resolve()) == state["cwd"], "请回到原任务工作区。")
 
 
-def verify_host(state):
+def verify_host(state, *, snapshot=None):
     ensure_owner(state)
     require(state.get("owner"), "缺少原生主会话。离线预览不能直接派发助手或写入正式文件。")
-    host, owner = orca_transport.coordinator(state["plan"]["host"])
+    host, owner = orca_transport.coordinator(state["plan"]["host"], snapshot=snapshot)
     require(host == state["plan"]["host"] and owner == state["owner"], "主会话已改变。")
 
 
@@ -264,11 +266,12 @@ def dispatch(root, state, confirm):
         paths = [Path(c) for c in job["copies"]]
         require(all(c.parent == folder and not c.is_symlink() for c in paths)
                 and [digest(c) for c in paths] == job.get("copy_hashes", state["file_hashes"]), "材料副本在预览后发生变化。")
-    verify_host(state)
+    snapshot = {}
+    verify_host(state, snapshot=snapshot)
     for job in jobs:
         if job.get("parent") or job.get("selection_source") not in ("window", "window_unknown"):
             continue
-        current = window_choice(state["owner"], state["plan"]["host"])
+        current = window_choice(state["owner"], state["plan"]["host"], snapshot)
         require(current and current.get("model") and current["model"] == job.get("requested_model")
                 and same_choice("effort", current.get("effort"), job.get("requested_effort")),
                 "主窗口型号或档位未知或已改变，整批未启动。请核实后重新准备或明确指定同侧助手。")
@@ -280,7 +283,8 @@ def dispatch(root, state, confirm):
     orca_transport.preflight(jobs)
     state["spent"] += len(jobs)
     for job in jobs:
-        state["selections"][job["who"]]["requested_effort"] = job.get("requested_effort")
+        state["selections"][job["who"]].update(requested_model=job.get("requested_model"),
+                                              requested_effort=job.get("requested_effort"))
         job["start_ms"] = int(time.time() * 1000)
         job["status"] = "sending"
     del state["confirm"]
@@ -320,7 +324,8 @@ def identity(job, recovery, verified_model, verified_effort):
                 result[key + "_source"] = "native_check"
                 actual = supplied
         if key == "model":
-            require(family(job["who"], actual), "助手身份待核实。请提供 --verified-model 和 --recovery。")
+            require(family(job["who"], actual) and actual.lower() != job["who"],
+                    "请用实际型号 ID 补证，单独家族名不可核实型号。需 --verified-model 和 --recovery。")
         if requested:
             require(same_choice(key, actual, requested), "尚未核实指定型号或档位，请对照原生会话补充实际值与 --recovery。")
     return result
@@ -581,6 +586,7 @@ def advance(root, state, brief, reason, reassign=False):
     prior = state.get("interim")
     require(prior and not state.get("final") and text(reason), "请先 finish --stage，再说明阶段交接理由。")
     require(isinstance(brief, dict) and text(brief.get("stage")), "请指明新阶段名称。")
+    brief = permissions.expand(brief)
     require("ceiling" not in brief, "任务级授权上限只能在 prepare 时设定，阶段切换不能修改。")
     old = state["brief"]
     host = state["plan"]["host"]
@@ -631,6 +637,9 @@ def advance(root, state, brief, reason, reassign=False):
     if brief.get("locked_lead"):
         state["locked_lead"] = brief["lead"]
     jobs = state["jobs"]
+    state.setdefault("past_jobs", []).extend({k: j[k] for k in (
+        "id", "who", "status", "sent", "keep_open", "dispatchId", "taskId", "runId", "copies", "copy_hashes", "spec_hash"
+    ) if k in j} for j in jobs)
     state["history"].append({
         "stage": old.get("stage", "起始阶段"), "host": host,
         "need":state["plan"]["need"], "outputs":prior.get("outputs", []),
