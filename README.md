@@ -1,23 +1,34 @@
 # DualScholar
 
-**让 Gemini 和 GPT 各干最拿手的事，彼此补位、交叉把关。**
+**面向学术科研的 GPT × Gemini 智能双模型协作 Skill，基于任务语义理解与十二维模型能力档案，实现智能分工、优势互补与交叉验证。**
 
 [![Version](https://img.shields.io/badge/version-V1.4.0-2563eb)](#v140-智能语义路由)
-[![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B%20stdlib%20only-3776AB)](#运行环境与边界说明)
-[![Offline Tests](https://img.shields.io/badge/offline%20tests-unittest-0f766e)](#本地测试)
+[![License MIT](https://img.shields.io/badge/License-MIT-16a34a)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB)](#运行环境与边界说明)
+[![Open Source](https://img.shields.io/badge/Open%20Source-0f766e)](#开源许可)
 
-在 Orca 里输入 `$dualscholar` 加上科研任务，GPT 和 Gemini 就能在当前对话里分工。两个窗口都能发起，也可以指定模式、主创和推理等级。
+DualScholar 是一款运行于 Orca 的双模型科研协作工具，适用于文献检索与综述、论文写作、研究方案设计、数学推导、数据分析及科研编程等场景。
 
-[试试智能语义路由](https://seven05723.github.io/dualscholar/#routing) · [一键安装](#一键安装) · [使用指南](#使用指南) · [版本路线](#版本路线)
+通过智能语义路由，DualScholar 根据研究目标、任务依赖和模型能力，自动选择合适的协作方式，让 GPT 与 Gemini 在同一任务中发挥各自优势。
+
+- **智能决策** — 五层决策架构，结合十二维模型能力档案动态分工。
+- **多模式协作** — 支持 Auto 自动判断、Relay 接力复核、Parallel 独立并行和 Challenge 交叉质询。
+- **双向自由调用** — GPT 与 Gemini 均可发起协作，自由指定主创、模型及推理等级。
+- **全过程透明** — 展示分工依据、执行进度、核验结果与真实协作纪要。
+
+只需在当前对话中输入：
+
+```text
+$dualscholar 帮我查阅相关文献，设计一份论文研究方案。
+```
+
+无需手动拆解任务，无需切换对话窗口，无需额外接入决策模型 API。
+
+**[在线交互演示](https://seven05723.github.io/dualscholar/) · [一键安装](#一键安装) · [使用指南](#使用指南) · [决策架构](#auto-的五层决策流程) · [版本路线](#版本路线)**
 
 ## V1.4.0 智能语义路由
 
 **先按研究目标选模式，再按角色需要分配任务。** 主会话结合上下文理解需求，Python 控制器检查任务依赖、能力和权限，无需额外的决策模型 API。
-
-```text
-$dualscholar 根据这几篇参考文献，帮我写一份论文研究方案。
-```
 
 | 同一批参考文献 | Auto 会怎么安排 |
 | --- | --- |
