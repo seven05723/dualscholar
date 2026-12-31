@@ -1,9 +1,9 @@
-"""V1.3 explicit deliverables, dependencies and scoped worker briefs."""
+"""V1.4 explicit deliverables, dependencies and scoped worker briefs."""
 import re
 from workflow import AGENTS, guard_public, require, strings, text
 
-FIELDS = {"rationale", "actions", "strengths", "titles", "objective", "artifact_ref", "parts", "interface", "upstream", "purpose"}
-LABELS = {"review":"独立复核", "handoff":"分工接力", "dispute":"交叉质询",
+FIELDS = {"rationale", "actions", "strengths", "titles", "objective", "artifact_ref", "role_needs", "parts", "interface", "upstream", "purpose"}
+LABELS = {"draft-review":"起草后复核", "review":"独立复核", "handoff":"分工接力", "dispute":"交叉质询",
           "independent-check":"独立验算", "alternatives":"独立提案", "split":"互补并行", "none":"单方"}
 
 
@@ -13,7 +13,11 @@ def select(b, mode):
     require(obj in (None, "create", "transform", "review", "compare", "verify", "dispute"),
             "未知交付目标 objective。")
     hint = b.get("need")
-    if mode != "auto":
+    single = obj in ("create", "transform") and not any(
+        k in s for k in ("upstream", "purpose", "interface", "parts")) and not s.get("handoff")
+    if mode == "relay" and single and hint is None:
+        need, reason = "draft-review", "单一成稿，先写后审"
+    elif mode != "auto":
         from workflow import DEFAULT_NEED
         need = hint or DEFAULT_NEED[mode]
         reason = "明确指定模式"
@@ -27,11 +31,18 @@ def select(b, mode):
         need, reason = "alternatives", "比较可独立采用的完整方案"
     elif "parts" in s:
         need, reason = "split", "接口已定，两份成果可独立开工"
+    elif single:
+        need, reason = "draft-review", "无需前置交接，先起草再核对本轮版本"
     elif not obj and hint in ("alternatives", "independent-check", "dispute"):
         need, reason = hint, "按协作目的分工"
     else:
         need, reason = "handoff", "下游需要已核实的上游输入"
     require(mode != "auto" or not hint or hint == need, "指定 need 与任务目标或依赖冲突，无法改作复核。")
+    if need == "draft-review":
+        require(single and "artifact_ref" not in s and "packet" not in b,
+                "起草后复核只接受本轮新稿；旧稿检查请绑定原稿。")
+        require(obj != "transform" or b.get("sources") or b.get("files"),
+                "改写需要已授权的原文 sources 或 files。")
     if need == "review":
         require(obj in (None, "review"), "创作或改写不可作为复核。")
         if mode == "auto":
@@ -174,6 +185,9 @@ def default_actions(b, p):
     if need == "handoff":
         return {p["lead"]: "据此完成" + short(s.get("purpose", goal)),
                 "gemini" if p["lead"] == "gpt" else "gpt": "整理" + short(s.get("upstream", goal + "所需资料"))}
+    if need == "draft-review":
+        return {p["lead"]: "起草" + goal + "并处理意见",
+                (peer if p["lead"] == host else host): "对照材料复核本轮草稿"}
     if need == "review":
         if p["lead"] != host:
             return {peer:"撰写" + goal + "初稿", host:"对照验收条件核查初稿"}
@@ -198,7 +212,7 @@ def opening(b, p):
     mode = ("Auto → " if b.get("mode", "auto") == "auto" else "") + p["route"].title()
     order = list(AGENTS)
     if p["route"] == "relay":
-        first = p["lead"] if p["need"] == "review" else next(w for w in AGENTS if w != p["lead"])
+        first = p["lead"] if p["need"] in ("review","draft-review") else next(w for w in AGENTS if w != p["lead"])
         order.sort(key=lambda who:who != first)
     clauses = []
     for who in order:

@@ -88,6 +88,10 @@ def job_folder(root, job):
 def recover(root, state):
     """Suggest the next action without advancing the ledger or trusting report contents."""
     session.verify_host(state)
+    if not state.get("final"):
+        session.drafts.verify(state)
+    if state["plan"].get("awaiting_draft"):
+        return {"jobs":[], "action":"bind-draft", "dispatches":0, "draft_path":state["draft"]["path"]}
     rows = []
     for job in state["jobs"]:
         row = {"job": job["id"], "status": job["status"]}

@@ -4,7 +4,7 @@ import re
 from progress import NAMES, ROLES, identity
 from workflow import require, text
 
-TOPICS = {"handoff":"交接与使用", "review":"复核与处理", "split":"合并与验证",
+TOPICS = {"draft-review":"起草与复核", "handoff":"交接与使用", "review":"复核与处理", "split":"合并与验证",
           "alternatives":"方案取舍", "independent-check":"结果比对", "dispute":"分歧与裁决"}
 FOLLOW = {"focus":"追问", "revise":"修订", "merge":"合并"}
 
@@ -98,6 +98,8 @@ def render(state, result):
         lines = stage_lines(rec)
         mode = rec.get("need")
         prefix = f"第{index}阶段 " if len(stages) > 1 else ""
+        if rec.get("reviewed_sha256"):
+            lines.append("核查覆盖草稿 " + rec["reviewed_sha256"][:12] + "，后续修改需另核")
         if rec.get("decisions"):
             decision = "，".join(d.rstrip("。") for d in rec["decisions"])
             lines.append("【" + TOPICS.get(mode, "处理依据") + "】" + decision)

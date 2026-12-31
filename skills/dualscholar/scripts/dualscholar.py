@@ -65,8 +65,12 @@ def parser():
         action.add_argument("--for", dest="who", choices=tuple(AGENTS))
     update.add_argument("--model", required=True, help="型号 ID 或完整显示名")
     update.add_argument("--effort", help="匹配的推理档位")
+    sub("bind-draft", "绑定本轮新稿，准备送审，尚不派发")
     new = sub("prepare", "建立一次本地任务，规划分工并生成简报")
     new.add_argument("--brief", required=True, help="JSON 简报文件或 -")
+    preview = new.add_mutually_exclusive_group()
+    preview.add_argument("--preview-only", action="store_true", help="只读核对获准材料和选型，返回预览编号")
+    preview.add_argument("--preview-id", help="按原计划建立任务，条件改变则暂停")
     new.add_argument("--work", default="work/ds-runs", help="可写的任务临时目录")
     advance = sub("advance", "在同一任务内切换阶段或使用一次计划外重分工")
     advance.add_argument("--brief", required=True)
@@ -76,7 +80,7 @@ def parser():
     cancel.add_argument("--reason", required=True)
     sub("seal", "不再进入下一阶段，沿用当前阶段结果正式结束")
     apply = sub("deliver", "核对后由主会话单独写入已经授权的正式路径")
-    apply.add_argument("--result", help="互补任务写入前的合并依据")
+    apply.add_argument("--result", help="互补并行或起草后复核的写入验收依据")
     apply.add_argument("--input", required=True)
     apply.add_argument("--target", required=True)
     apply.add_argument("--confirm", help="预览确认后的文件摘要")
@@ -186,11 +190,14 @@ def run(args):
         snapshot = {}
         host, owner = orca_transport.coordinator(brief.get("host"), snapshot=snapshot)
         require(host, "非 Orca 会话，请在离线预览简报中明确 host。实际协作请在 Orca 内启动。")
-        return session.prepare(dict(brief, host=host), args.work, owner, snapshot=snapshot)
+        return session.prepare(dict(brief, host=host), args.work, owner, snapshot=snapshot,
+                               preview_only=args.preview_only, preview_id=args.preview_id)
     with session.locked(args.run) as (root, state):
         if args.command == "status":
             return session.summary(root, state, args.preview)
         session.ensure_owner(state)
+        if args.command == "bind-draft":
+            return session.bind_draft(root, state)
         if args.command == "recover":
             return maintenance.recover(root, state)
         if args.command == "clean":
@@ -203,13 +210,18 @@ def run(args):
             return session.advance(root, state, obj(args.brief), args.reason, args.reassign)
         if args.command == "deliver":
             session.verify_host(state)
-            if state["plan"]["need"] == "split":
-                require(args.result, "互补交付需先提供 --result 合并依据。")
+            if state["plan"]["need"] in ("split", "draft-review"):
+                require(args.result, "正式交付需先提供 --result 验收依据。")
                 core = obj(args.result)
                 require("approved" not in state or state["approved"] == core, "不能更换合并依据。")
                 checked = session.check_close(state, core)
                 session.overall(state, checked)
-                require(checked["outcome"] == "complete", "合并验收尚未通过。")
+                require(checked["outcome"] == "complete", "交付验收尚未通过。")
+                if state["plan"]["need"] == "draft-review":
+                    candidate = delivery.deliver(root, state, args.target, args.input, None)["sha256"]
+                    key = "candidate:" + candidate
+                    require(candidate == checked["reviewed_sha256"] or key in checked["verification"],
+                            f"成品与送审版本不同，需核对改动并在 verification 中登记 {key}。")
                 state["approved"] = core
             result = delivery.deliver(root, state, args.target, args.input, args.confirm, args.replace)
             if args.confirm:

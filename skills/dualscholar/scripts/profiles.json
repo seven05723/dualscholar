@@ -1,0 +1,10 @@
+{
+  "revision": "1.4.0",
+  "preferences": {
+    "code": "gpt", "precision": "gpt", "debug": "gpt", "calculation": "gpt",
+    "long_writing": "gemini", "synthesis": "gemini", "materials": "gemini",
+    "visual": "gemini", "deduction": "gemini", "cross_file": "gemini",
+    "counterexample": "gpt", "testing": "gpt"
+  },
+  "observations": []
+}

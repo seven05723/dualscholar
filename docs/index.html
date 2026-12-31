@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>DualScholar 1.3.3 · 充分发挥 GPT 与 Gemini 各自优势，实现优势互补</title>
+<title>DualScholar 1.4.0 · 充分发挥 GPT 与 Gemini 各自优势，实现优势互补</title>
 <meta name="description" content="从 Orca 的 GPT 或 Gemini 主会话发起，充分发挥两个模型各自优势实现互补，体验 Auto 自动判断、Relay 接力复核、Parallel 互补并行与独立验算、Challenge 交叉质询。">
 <style>
 *{box-sizing:border-box}
@@ -383,9 +383,9 @@ details p{margin-top:14px;font-size:15.5px;max-width:64em}
 
 <header>
 <div class="wrap head">
-<a class="wordmark" href="#intro" aria-label="DualScholar 1.3.3 首页">
+<a class="wordmark" href="#intro" aria-label="DualScholar 1.4.0 首页">
 <svg viewBox="0 0 46 42" aria-hidden="true"><path d="M6 20V12c0-3 2-5 5-5h26m-7-5 7 5-7 6" stroke="#2554c7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 22v8c0 3-2 5-5 5H9m7 5-7-5 7-6" stroke="#007362" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 19 6 6 10-12" stroke="#102f34" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-DualScholar <small>v1.3.3</small></a>
+DualScholar <small>v1.4.0</small></a>
 <nav aria-label="项目导航"><a href="#strengths">各自优势</a><a href="#modes">四种模式</a><a href="#usage">使用指南</a><a href="#review">开发实录</a><a href="#start">使用条件</a><a class="gh-pill" href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer">GitHub · MIT</a><button class="copy" data-copy="brief" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制简介</button></nav>
 </div>
 </header>
@@ -513,7 +513,7 @@ DualScholar <small>v1.3.3</small></a>
         </tr>
       </tbody>
     </table>
-    <p class="bridge-note">注：以上是日常高频推荐搭配。在 DualScholar V1.3.3 中，两边的角色支持双向互换，谁都能当主创、谁都能做独立复核。</p>
+    <p class="bridge-note">注：以上是日常高频推荐搭配。在 DualScholar V1.4.0 中，两边的角色支持双向互换，谁都能当主创、谁都能做独立复核。</p>
   </div>
 </div>
 </section>
@@ -567,7 +567,7 @@ DualScholar <small>v1.3.3</small></a>
 <div class="print-only" id="printFlows"></div>
 
 <div class="no-js">
-  <div class="p-block"><h3>Auto · 自动判断（V1.3.1 默认必协作）</h3><p>显式调用 DualScholar 时默认启用双模型协作，按最终交付目标与子任务依赖自动选路：已有原稿只查错走复核，前后依赖走接力，接口已定可拆分走互补并行，关键计算走独立验算，争议前提走交叉质询。</p></div>
+  <div class="p-block"><h3>Auto · 自动判断（V1.4.0）</h3><p>显式调用 DualScholar 时默认启用双模型协作，按最终交付目标与子任务依赖自动选路：新稿先写后审，已有原稿直接查错，前后依赖走接力，接口已定可拆分走互补并行，关键计算走独立验算，争议前提走交叉质询。</p></div>
   <div class="p-block"><h3>Relay · 接力复核（含分工接力与主创复核）</h3><p>分工接力让一方先读长资料提取关键参数，再只把干净清单传给另一方写代码或成文；主创复核让主创先写完整初稿，另一方只读审查找漏洞，只退回错误证据而不改乱原文，由原主创自己修改定稿。</p></div>
   <div class="p-block"><h3>Parallel · 独立并行（含 V1.3.1 新增互补并行与独立验算）</h3><p>互补并行在统一接口下让 GPT 写实现与异常处理、Gemini 独立设计边界测试，主会话合并实测；独立验算向两个新上下文发送同一份去暗示题目，两边用不同方法各自交卷再核对。</p></div>
   <div class="p-block"><h3>Challenge · 交叉质询</h3><p>针对容易踩隐含假设的结论，两边分别核查样本结构陷阱与每行数字反例，必要时对最关键的分歧聚焦追问一次。证据充分就直接定案；原始数据本身不足以证明因果时，诚实保留为未决项。</p></div>
@@ -588,9 +588,9 @@ DualScholar <small>v1.3.3</small></a>
       <div class="uex">
         <div class="ucmd">$dualscholar 帮我梳理这批文献的核心分歧，写一份结构化综述。</div>
         <div class="ucmd">$dualscholar 重构这个模块，核对边界条件并补齐单元测试。</div>
-        <div class="ucmd">$dualscholar 先给分工建议，不派发。</div>
+        <div class="ucmd">$dualscholar 把实验记录写成周报，尽量省 Gemini 额度。先给分工建议，不派发。</div>
       </div>
-      <div class="ucard-foot">普通聊天不点名不会触发；明确只要单方或纯错字排版时自动豁免。</div>
+      <div class="ucard-foot">看完预览可回复“按此执行”。需要硬上限时可说“最多派发 Gemini 助手 1 次”。</div>
     </article>
 
     <article class="ucard">
@@ -668,7 +668,7 @@ DualScholar <small>v1.3.3</small></a>
 </main>
 
 <footer class="wrap footer">
-<p>DualScholar 1.3.3 · MIT License · <a href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;text-underline-offset:4px">github.com/seven05723/dualscholar</a></p>
+<p>DualScholar 1.4.0 · MIT License · <a href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;text-underline-offset:4px">github.com/seven05723/dualscholar</a></p>
 <div class="footbuttons">
   <button class="copy" data-copy="post" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制分享文案</button>
   <button class="link" id="save" type="button">保存 Markdown 介绍<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -767,15 +767,15 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
 
   if(modeKey === 'auto'){
     return {
-      name:'Auto · 自动判断（V1.3.1 默认必协作）',
+      name:'Auto · 自动判断（V1.4.0）',
       title:'Auto 自动判断：显式调用默认协作，按交付目标和依赖自动选路',
-      desc:'V1.3.1 起，显式调用时默认启用双模型协作；主会话按交付目标与先后依赖，自动挑出最能发挥双方优势的协作方式。',
+      desc:'主会话理解任务目标，按依赖和角色能力安排分工。预算包含必要的合并，次数不足会在派发前说明。',
       html:
         '<div class="flow-split">' +
           fNode('mid', A+' 主会话', '第 1 步', '识别交付目标与任务依赖', '', '不搞一刀切复核：先看有没有现成待审稿、任务能否按接口拆分、或结论是否依赖争议假设。') +
           fConn('按结构自动选路') +
           '<div class="flow-stack">' +
-            fNode(tA, 'Relay 接力 / 复核', '有先后依赖或已有待审原稿', '先整理长资料再编码，或只读查错交还原主创', '仅在“已有可读原稿 + 主要目标是查错”时走复核', '重写旧稿时把旧稿当素材，不再误走复核。') +
+            fNode(tA, 'Relay 接力 / 复核', '前后依赖、起草新稿或检查原稿', '先整理资料再编码，或先起草再核对本轮版本', '只查错就直接审原稿，改写时把原稿作为素材', '送审后有修改，需单独核对改动。') +
             fNode(tB, 'Parallel 并行 / Challenge 质询', '可拆分、需验算或前提存疑', '按接口互补并行、背靠背双解或独立挑刺', '开场一句话先说清为什么这样分、各自发挥什么优势', '仅明确要求单方、本地限制或纯错字排版才豁免协作。') +
           '</div>' +
         '</div>',
@@ -784,12 +784,12 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         title:'后台按实际模式命名：如 Parallel · GPT · 实现核心函数 / Relay · Gemini · 提取实验参数。',
         recap:'结尾附「双模型协作纪要」：如实写清双方贡献、是否追问及采纳依据，绝不虚构共识。'
       },
-      exTitle:'举个例子：V1.3.1 的 Auto 如何按任务形态精准分流？',
+      exTitle:'同一份实验记录，换个目标会怎么分工？',
       ex:[
-        '<strong>接口已定做模块：</strong>“按接口写风洞动压函数并设计测试” → 自动选 <strong>Parallel · 互补并行</strong>，GPT 写实现、Gemini 独立设计边界测试，主会话合并实测。',
-        '<strong>长报告转脚本：</strong>“读 20 页实验报告并写误差分析代码” → 自动选 <strong>Relay · 分工接力</strong>，Gemini 提取参数与单位，GPT 编写并自测脚本。'
+        '<strong>写周报</strong>　选 <strong>Relay · 起草后复核</strong>，先写周报，再核对原始数据、单位和误差。',
+        '<strong>判断降阻原因</strong>　选 <strong>Challenge · 交叉质询</strong>，检查工况能否对比，寻找其他解释。'
       ],
-      cmd:'$dualscholar 按这个接口实现风洞动压换算函数并补齐边界测试。'
+      cmd:'$dualscholar 把这份实验记录写成给导师的周报，核对数字和单位。'
     };
   }
 
@@ -993,7 +993,7 @@ const INSTALL_CMDS = {
 
 const BRIEF_TEXT = "在 Orca 的 GPT 或 Gemini 对话中发起双向协作，充分发挥两个模型各自优势实现互补。支持 Auto 自动判断、Relay 接力复核、Parallel 互补并行与独立验算、Challenge 交叉质询，开源地址 https://github.com/seven05723/dualscholar 。";
 
-const POST_TEXT = "我给 GPT 和 Gemini 做了一个可以在同一个对话里双向互补的开源 Skill，叫 DualScholar（V1.3.3）。\n\n读几十页长文档、看跨文件全局与自然成文想用 Gemini，写精确代码和死磕公式分母想用 GPT——现在留在你习惯的 Orca 对话里输入一句 `$dualscholar`，就能把两边优势接起来：\n- Auto 自动判断：显式调用默认必协作，按交付目标与依赖自动选路；\n- Relay 接力复核：前半段提炼长资料、后半段写代码，或一方只读挑错交还原主创定稿；\n- Parallel 互补并行 / 独立验算：既能按统一接口一边写核心实现、一边独立设计边界测试再合并实测，也能背靠背双解法验算；\n- Challenge 交叉质询：专门查隐藏前提与反例，数据不够就实话实说“还证明不了”。\n\n一行命令即可安装：curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash";
+const POST_TEXT = "我给 GPT 和 Gemini 做了一个可以在同一个对话里双向互补的开源 Skill，叫 DualScholar（V1.4.0）。\n\n读几十页长文档、看跨文件全局与自然成文想用 Gemini，写精确代码和死磕公式分母想用 GPT——现在留在你习惯的 Orca 对话里输入一句 `$dualscholar`，就能把两边优势接起来：\n- Auto 自动判断：显式调用默认必协作，按交付目标与依赖自动选路；\n- Relay 接力复核：前半段提炼长资料、后半段写代码，或一方只读挑错交还原主创定稿；\n- Parallel 互补并行 / 独立验算：既能按统一接口一边写核心实现、一边独立设计边界测试再合并实测，也能背靠背双解法验算；\n- Challenge 交叉质询：专门查隐藏前提与反例，数据不够就实话实说“还证明不了”。\n\n一行命令即可安装：curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash";
 
 function stripTags(html){
   return html.replace(/<br\s*\/?>/gi,'，').replace(/<[^>]+>/g,'');
@@ -1019,7 +1019,7 @@ function buildMarkdown(){
   ).join('\n\n');
 
   return [
-    '# DualScholar 1.3.3 · 让 GPT 和 Gemini 各展所长、优势互补',
+    '# DualScholar 1.4.0 · 让 GPT 和 Gemini 各展所长、优势互补',
     '',
     '**从哪一边发起都行，谁来主笔由你决定。**',
     '',
@@ -1041,7 +1041,7 @@ function buildMarkdown(){
     '- **把问题变成最小测试或具体反例**：碰到疑似漏洞或争议结论时，擅长写出最小回归测试，或构造具体数字反例推翻错结论。',
     '- **严格守住限制条件不跑题**：对“不外推未测工况”“只提问题清单，不改乱原文句子”这类禁区遵守得很稳。',
     '',
-    '注：以上是日常高频推荐搭配。在 DualScholar V1.3.3 中，两边的角色支持双向互换，谁都能当主创、谁都能做独立复核。',
+    '注：以上是日常高频推荐搭配。在 DualScholar V1.4.0 中，两边的角色支持双向互换，谁都能当主创、谁都能做独立复核。',
     '',
     '## 四种协作模式与双模型交接流程',
     '',
@@ -1213,7 +1213,7 @@ $('save').onclick = () => {
   const url = URL.createObjectURL(new Blob([md], {type:'text/markdown;charset=utf-8'}));
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'DualScholar-v1.3.3-项目介绍.md';
+  a.download = 'DualScholar-v1.4.0-项目介绍.md';
   document.body.appendChild(a);
   a.click();
   a.remove();

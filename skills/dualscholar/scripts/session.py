@@ -1,6 +1,7 @@
 """Task-scoped state. Preparing a job snapshots defaults without probing providers."""
 from __future__ import annotations
 
+import hashlib
 import fcntl
 import time
 import json
@@ -12,6 +13,8 @@ import tempfile
 from contextlib import contextmanager
 
 import division
+import drafts
+from abilities import assign_parts
 import delivery
 from delivery import digest
 import orca_transport
@@ -107,19 +110,57 @@ def check_artifact(brief, sources, prior=None):
     if ref.startswith("stage:"):
         key = ref[6:]
         require(prior and key in prior.get("artifacts", {}), "缺少登记过的前序成果。")
-        import hashlib
         require(hashlib.sha256(brief["packet"].encode()).hexdigest() == prior["artifacts"][key],
                 "待审稿与前序登记版本不一致。")
 
 
-def add_batch(root, state, assignments, parent=None, note=None):
-    require(assignments, "当前没有待派发任务。")
-    require(state.get("spent", 0) + len(assignments) <= state["budget"]["jobs"],
-            "达到本任务总调用上限。未派发。")
+def usage(state):
+    jobs = state.get("past_jobs", []) + state["jobs"]
+    used = permissions.counts(j["who"] for j in jobs
+                              if j["status"] != "prepared" and j.get("sent") is not False)
+    if sum(used.values()) != state["spent"]:
+        require(not state["budget"].get("by_family") and state.get("policy_version") != VERSION,
+                "派发次数与历史记录不一致，请核实原任务。")
+        return None  # A legacy run may lack individual jobs for earlier stages.
+    return used
+
+
+def reserve_batch(state, assignments):
     p = state["plan"]
+    actors = list(assignments)
     if p.get("merge_required") and "merge" not in assignments.values() and not any(
             j["role"] == "merge" for j in state["jobs"]):
-        require(state["spent"] + len(assignments) < state["budget"]["jobs"], "须为主创合并保留一次派发。")
+        actors.append(p["lead"])
+    require(state["spent"] + len(actors) <= state["budget"]["jobs"],
+            "累计调用及必要合并超出任务预算，未派发。")
+    permissions.check_budget(state["budget"], permissions.counts(actors), usage(state))
+
+
+def start_stage(root, state):
+    p = state["plan"]
+    if not p["jobs"]:
+        return
+    reserve_batch(state, p["jobs"])
+    if p.get("awaiting_draft"):
+        if "file_hashes" not in state:
+            state["file_hashes"] = [digest(Path(f)) for f in state["sources"]]
+        permissions.constrain_sources(state)
+        drafts.start(root, state)
+    else:
+        add_batch(root, state, p["jobs"])
+
+
+def bind_draft(root, state):
+    drafts.bind(root, state)
+    add_batch(root, state, state["plan"]["jobs"])
+    save(root, state)
+    return summary(root, state)
+
+
+def add_batch(root, state, assignments, parent=None, note=None):
+    require(assignments, "当前没有待派发任务。")
+    reserve_batch(state, assignments)
+    p = state["plan"]
     if "file_hashes" not in state:
         state["file_hashes"] = [digest(Path(f)) for f in state["sources"]]
     permissions.constrain_sources(state)
@@ -159,9 +200,17 @@ def add_batch(root, state, assignments, parent=None, note=None):
     state.update(batch=index, confirm=secrets.token_hex(8))
 
 
-def prepare(brief, work, owner=None, *, snapshot=None):
-    brief = permissions.expand(brief)
+def prepare(brief, work, owner=None, *, snapshot=None, preview_only=False, preview_id=None):
+    brief = assign_parts(permissions.expand(brief))
     p = plan(brief)
+    if not p["blocked"] and (preview_only or preview_id is not None
+                             or brief.get("signals", {}).get("complexity") == "multi_stage"):
+        from advisor import advise
+        estimate = advise(dict(brief, host=p["host"]))
+        require(not estimate["infeasible_reason"], estimate["infeasible_reason"])
+        p["planned_calls"] = estimate["estimated_calls"]
+        p["planned_by_family"] = estimate["estimated_by_family"]
+        p["max_calls"] = estimate["max_calls"]
     brief = dict(brief, need=p["need"])
     all_sources = file_sources(brief)
     check_artifact(brief, all_sources)
@@ -169,6 +218,18 @@ def prepare(brief, work, owner=None, *, snapshot=None):
     permissions.check_ceiling(ceiling, brief, all_sources, p)
     sources = all_sources if p["jobs"] else []
     target = Path(work).resolve()
+    selections = selection.choices(brief, p["jobs"], owner, snapshot=snapshot)
+    hashes = [digest(Path(name)) for name in sources]
+    targets = delivery.reserve(brief, target, Path.cwd().resolve(), ceiling["files"])
+    if preview_only or preview_id is not None:
+        window = window_choice(owner, p["host"], snapshot) if owner else None
+        snapshot_data = [VERSION, owner, str(Path.cwd().resolve()), str(target), brief, p,
+                         window, selections, sources, hashes, targets, ceiling]
+        key = hashlib.sha256(json.dumps(snapshot_data, sort_keys=True).encode()).hexdigest()
+        if preview_only:
+            return {**p, "preview_id":key, "dispatches":0, "selections":selections,
+                    "materials":sources, "budget":permissions.limits(brief), "window":window}
+        require(preview_id == key, "预览后输入、权限、版本、窗口或选型改变，请重新预览。")
     target.mkdir(mode=0o700, parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(prefix="ds-", dir=target))
     try:
@@ -177,11 +238,9 @@ def prepare(brief, work, owner=None, *, snapshot=None):
                  "owner": owner, "budget": permissions.limits(brief), "ceiling": ceiling,
                  "locked_lead": brief["lead"] if brief.get("locked_lead") else None,
                  "started": time.time(), "history": [], "spent": 0,
-                 "delivery": delivery.reserve(brief, target, Path.cwd().resolve(), ceiling["files"]),
-                 "selections": selection.choices(brief, p["jobs"], owner, snapshot=snapshot),
+                 "delivery": targets, "selections":selections, "file_hashes":hashes,
                  "sources": sources, "batch": 0, "jobs": [], "cwd": str(Path.cwd().resolve())}
-        if p["jobs"]:
-            add_batch(root, state, p["jobs"])
+        start_stage(root, state)
         save(root, state)
     except BaseException:
         shutil.rmtree(root)
@@ -195,6 +254,16 @@ def summary(root, state, preview=False):
               "budget": state.get("budget"), "used": state.get("spent"),
               "stage": state["brief"].get("stage"), "prior_stages": len(state.get("history", [])),
               "need": state["plan"]["need"], "jobs": [], "notice": progress.notice(state)}
+    result["used_by_family"] = usage(state)
+    for key in ("estimated_by_family", "ability_hints", "awaiting_draft"):
+        result[key] = state["plan"].get(key)
+    if state.get("draft"):
+        result["draft_path"] = state["draft"]["path"]
+        result["draft_sha256"] = state["draft"].get("sha256")
+    if state["plan"].get("cancelled"):
+        result["notice"] = "本轮起草已撤回，未派发。"
+    if result["awaiting_draft"]:
+        result["notice"] = "将本轮获准草稿写入 draft_path，再执行 bind-draft。尚未派发。"
     result["routing_basis"] = state["plan"].get("routing_basis")
     result["required"] = state["plan"]["required"]
     result["opening_line"] = state["plan"].get("opening_line")
@@ -203,7 +272,7 @@ def summary(root, state, preview=False):
         last = state["history"][-1]
         result["transition"] = {"reason":last.get("reason"), "retained":last.get("retained", []),
                                 "additional_calls":state["plan"].get("estimated_calls")}
-    result["closing_line"] = progress.closing_line(state)
+    result["closing_line"] = "待起草，未送审。" if result["awaiting_draft"] else progress.closing_line(state)
     if state.get("final"):
         result["receipt"] = state["final"]
     elif state.get("interim"):
@@ -280,6 +349,8 @@ def dispatch(root, state, confirm):
     if state["sources"]:
         require([digest(Path(p)) for p in state["sources"] if not Path(p).is_symlink()]
                 == state["file_hashes"], "原始材料已改变，请核实后重新准备。")
+    reserve_batch(state, {j["who"]:j["role"] for j in jobs})
+    drafts.verify(state)
     orca_transport.preflight(jobs)
     state["spent"] += len(jobs)
     for job in jobs:
@@ -395,8 +466,12 @@ def record(root, state, name, dispatch_id, report, failed=False, recovery=None,
         job["access"] = permissions.check_access(job, report, access)
     if task_id:
         job["taskId"] = task_id
+    if not failed:
+        drafts.verify(state)
     dest = save_report(root / name, report)
     job.update(status="failed" if failed else "succeeded", report=str(dest), report_digest=digest(dest), **verified)
+    if not failed and state["plan"]["need"] == "draft-review" and job["role"] in ("author","revise"):
+        state["draft"] = {"path":str(dest), "sha256":job["report_digest"]}
     if dispatch_id is not None:
         job["dispatchId"] = dispatch_id
     if failed or job.get("model"):
@@ -410,6 +485,12 @@ def record(root, state, name, dispatch_id, report, failed=False, recovery=None,
 def cancel(root, state, reason):
     """Only cancel a never-sent batch. Interrupted sends must be reconciled."""
     jobs = [j for j in state["jobs"] if j["status"] == "prepared"]
+    if state["plan"].get("awaiting_draft") and text(reason):
+        require(not state.get("final") and not state.get("interim") and not state["jobs"], "任务已结束。")
+        state["plan"].update(awaiting_draft=False, cancelled=True)
+        state["draft"]["cancelled"] = reason
+        save(root, state)
+        return summary(root, state)
     require(not state.get("final") and not state.get("interim") and jobs and state.get("confirm")
             and text(reason), "只可撤回确定尚未发出的批次，并注明原因。")
     for job in jobs:
@@ -458,6 +539,7 @@ def follow(root, state, who, role, note, issue=None):
                 "仅有事实、推导、测试或明确要求方面的实质问题可发起修订，请用 --issue 说明。")
         require(target[0]["role"] in AUTHOR_ROLES and state["plan"]["lead"] in ("open", who),
                 "审查者或材料整理者不能接管定稿。")
+    drafts.verify(state)
     add_batch(root, state, {who: role}, parent=target[-1]["dispatchId"], note=note)
     if role == "revise":
         state["jobs"][-1]["prior_lead"] = state["plan"]["lead"]
@@ -524,6 +606,7 @@ def seal(root, state):
     require(state.get("interim") and not state.get("final"), "只有已登记的阶段可直接结束。")
     require(not state.get("unverified_legacy_history"),
             "旧版跨阶段状态缺少初始授权上限与主创锁记录，请检查历史记录。")
+    drafts.verify(state)
     result = state.pop("interim")
     locked = state.get("locked_lead") or (state["brief"].get("lead") if state["brief"].get("locked_lead") else None)
     if locked:
@@ -569,6 +652,7 @@ def finish(root, state, report, interim=False):
                     if result["outcome"] == "complete":
                         result["outcome"] = "open"
     result["calls"] = state["spent"]
+    result["used_by_family"] = usage(state)
     if interim:
         require(not state.get("delivery"), "正式写入只在最终阶段进行。")
         result["minutes"] = minutes.render(state, result)
@@ -583,10 +667,11 @@ def advance(root, state, brief, reason, reassign=False):
     """Same owner, ledger and time budget. A stage sees only a fresh public allowlist."""
     require(not state.get("unverified_legacy_history"),
             "旧版跨阶段状态缺少初始授权上限与主创锁记录，不可继续推进阶段。")
+    drafts.verify(state)
     prior = state.get("interim")
     require(prior and not state.get("final") and text(reason), "请先 finish --stage，再说明阶段交接理由。")
     require(isinstance(brief, dict) and text(brief.get("stage")), "请指明新阶段名称。")
-    brief = permissions.expand(brief)
+    brief = assign_parts(permissions.expand(brief))
     require("ceiling" not in brief, "任务级授权上限只能在 prepare 时设定，阶段切换不能修改。")
     old = state["brief"]
     host = state["plan"]["host"]
@@ -643,6 +728,7 @@ def advance(root, state, brief, reason, reassign=False):
     state["history"].append({
         "stage": old.get("stage", "起始阶段"), "host": host,
         "need":state["plan"]["need"], "outputs":prior.get("outputs", []),
+        "reviewed_sha256":prior.get("reviewed_sha256"),
         "artifacts":prior.get("artifacts", {}), "contributions":prior.get("contributions"),
         "retained":[j.get("output",j["id"]) for j in jobs if j["id"] in prior["models"]],
         "route": prior["route"], "outcome": prior["outcome"],
@@ -661,7 +747,7 @@ def advance(root, state, brief, reason, reassign=False):
     state.update(brief=brief, plan=fresh, jobs=[], selections=selection.choices(brief, fresh["jobs"], state.get("owner"), legacy=legacy),
                  delivery=delivery.reserve(brief, root.parent, Path(state["cwd"]), state["ceiling"]["files"]),
                  sources=stage_sources if fresh["jobs"] else [], version=VERSION)
-    if fresh["jobs"]:
-        add_batch(root, state, fresh["jobs"])
+    state.pop("draft", None)
+    start_stage(root, state)
     save(root, state)
     return summary(root, state)

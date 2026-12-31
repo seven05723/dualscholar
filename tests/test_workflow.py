@@ -156,6 +156,8 @@ class StateTests(unittest.TestCase):
         p = session.prepare(brief(mode="relay", lead="gemini", share="brief"), self.work)
         with session.locked(p["run"]) as (root, state):
             j = state["jobs"][0]
+            # dispatch() charges the batch before any call, including interrupted launches.
+            state["spent"] = 1
             j.update(status="unknown", dispatchId="id1")
             with self.assertRaises(ValueError):
                 session.record(root, state, j["id"], "id1", "未经核实")

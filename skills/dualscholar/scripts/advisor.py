@@ -1,9 +1,9 @@
-"""Deterministic routing for coordinator-supplied signals. No I/O or model calls."""
+"""Deterministic routing for coordinator-supplied signals. No provider calls or user material reads."""
 from workflow import AGENTS, DEFAULT_NEED, NEEDS, partner, plan, require, strings, text
 
-PROFILE = "2026-12-30"
-PREFERRED = {"code": "gpt", "precision": "gpt", "debug": "gpt", "long_writing": "gemini",
-             "synthesis": "gemini", "materials": "gemini", "visual": "gemini"}
+from abilities import PREFERRED, PROFILE as CONFIG, allocation
+
+PROFILE = CONFIG["revision"]
 OPTIONS = {
     "kind": ("general", "code", "precision", "long_writing", "synthesis", "open_design",
              "trivial_edit", "math", "data", "paper", "planning", "debug"),
@@ -66,15 +66,14 @@ def decide(b, mode, host, *, reviewed=False, v12=False):
         need, basis = "review", "实质任务默认独立复核"
     require(need in NEEDS and need != "none", "无效协作目的。")
     lead = b.get("lead", "auto")
-    if lead == "auto":
+    if lead == "auto" and not v12 and need in ("draft-review", "handoff"):
+        lead, _ = allocation(b, need, host)
+    elif lead == "auto" and not v12 and (need == "split" or (need == "review" and mode == "auto")):
+        lead = host
+    elif lead == "auto":
         lead = ("open" if NEEDS[need] in ("parallel", "challenge") else
                 PREFERRED.get(kind) or PREFERRED.get(b.get("focus")) or
                 ("gpt" if (need == "handoff" and s) or s.get("material") == "multi_file" else host))
-        if not v12:
-            if need == "split" or (need == "review" and mode == "auto"):
-                lead = host
-            if need == "handoff" and not (PREFERRED.get(kind) or PREFERRED.get(b.get("focus"))):
-                lead = host
     tools, caps = s.get("author_tools", []), s.get("capabilities", {})
     require(strings(tools) and isinstance(caps, dict) and set(caps) <= set(AGENTS), "无效主创工具要求。")
     if tools:
@@ -92,6 +91,8 @@ def decide(b, mode, host, *, reviewed=False, v12=False):
         if lead == other or NEEDS[need] in ("parallel", "challenge"):
             require(set(tools) <= set(b.get("resources", {}).get(lead, {}).get("need", [])),
                     "后台主创还需在 resources 明确本阶段授权。")
+    if need == "draft-review" and lead == host and b.get("budget", {}).get("conserve")==other:
+        basis += "，对侧仅做定向复核"
     return need, lead, basis
 
 
@@ -104,6 +105,7 @@ def advise(task):
     s = b.get("signals", {})
     try:
         b = permissions.expand(b)
+        permissions.limits(b)
         p = plan(b, preview=True)
         require(not p["blocked"], "缺少跨模型共享授权。")
         ceiling = permissions.derive_ceiling(b, b.get("files", []), lambda x: x["files"])
@@ -113,9 +115,18 @@ def advise(task):
         stages = [{"action": "prepare", "brief": b, "jobs": p["jobs"],
                    "needs_packet": p["needs_packet"]}]
         calls = limit = p["estimated_calls"]
+        if p.get("awaiting_draft"):
+            stages.append({"action":"在本轮 draft_path 写入获准正文，再 bind-draft 并预览复核简报"})
         if p.get("merge_required"):
             stages.append({"action":"收齐后 follow merge", "to":lead})
         stop = ["实测闭合后 finish，已登记阶段可 seal", "缺数据保留 unresolved，不追加猜测"]
+        expected = p["estimated_by_family"].copy()
+        budget = permissions.limits(b)
+        if need == "draft-review" and lead != host:
+            stages.append({"action":"核查主创回报，按原文摘要登记核查依据"})
+            if limit < budget["jobs"] and expected[other] < budget.get("by_family", {}).get(other, budget["jobs"]):
+                limit += 1
+                stop.append("仅有实质问题时可交原主创修订一次，修订稿须重新核查")
         if s.get("complexity") == "multi_stage":
             def followup(action, purpose, author):
                 nonlocal limit
@@ -131,6 +142,9 @@ def advise(task):
                 require(not b.get("locked_lead") or author == lead, "不能更换锁定主创。")
                 check = plan(nxt, preview=True)
                 permissions.check_ceiling(ceiling, nxt, [], check)
+                for who, n in check["estimated_by_family"].items():
+                    expected[who] += n
+                permissions.check_budget(budget, expected)
                 stages.append({"action": "advance", "brief": nxt, "jobs": check["jobs"],
                                "needs_packet": check["needs_packet"]})
                 limit += 1
@@ -145,7 +159,7 @@ def advise(task):
                     stop.append("仅需审查已有版本时，另行绑定待审件")
             elif need == "independent-check":
                 stages.append({"action": "本地复算并核对量纲及容差"})
-                if limit < permissions.limits(b)["jobs"]:
+                if limit < budget["jobs"] and any(expected[w] < budget.get("by_family", {}).get(w, budget["jobs"]) for w in AGENTS):
                     stages.append({"action": "仅前提仍冲突时在 finish 前 follow focus 一次"})
                     limit += 1
             elif need == "dispute":
@@ -155,7 +169,7 @@ def advise(task):
                 else:
                     require(followup("按已核实事实成文", "handoff", author), "预算不足以交给指定主创成文。")
                     calls += 1
-        return {**p, "profile": PROFILE, "should_collaborate": bool(calls),
+        return {**p, "estimated_by_family":expected, "profile": PROFILE, "should_collaborate": bool(calls),
                 "stages": stages, "estimated_calls": calls, "max_calls": limit, "stop_if": stop,
                 "infeasible_reason": None, "closing_line": "仅预览分工，未启动助手。"}
     except (TypeError, ValueError) as exc:

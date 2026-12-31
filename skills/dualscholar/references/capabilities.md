@@ -1,26 +1,36 @@
 # 分工规则与多阶段任务
 
-能力偏好版本 2026-12-30，适用于 DualScholar 1.3。角色偏好用于任务分配，未做统一模型排名。协调者先从本轮用户要求、风险和实际授权提取信号。不要根据篇幅、预算压力或“自己也会做”免除协作。
+能力档案版本 1.4.0。角色偏好用于任务分配，未做统一模型排名。协调者先从本轮用户要求、风险和实际授权提取信号。不要根据篇幅、预算压力或“自己也会做”免除协作。
 
 ## 选择次序
 
 1. 先核对用户指定的模式、主创、双方参与要求和单次助手型号。尊重主创锁。用户要求与授权、工具或预算冲突时明确报告阻断。
 2. 主会话控制交接和交付。需要同家族新助手时按主窗口型号启动，能核实档位时一并沿用。对侧优先个人偏好，未设置时用提供方默认。单次显式选择覆盖对应助手的整组设置。不要把请求参数当成执行证据。
-3. 新 Auto 默认必协作，控制器按下表从上到下选择。手动指定模式时遵守该模式。省略 signals 也须协作。只做方案讨论仍按实质任务处理。
+3. 新 Auto 默认必协作，控制器按下表从上到下选择。手动指定模式时遵守该模式。信号不足先从获准上下文补齐。只做方案讨论仍按实质任务处理。
 4. 仅当用户明确要求单方或不要派发、明确只限本地、纯短句错字或排版微调时可豁免。填写 solo_reason 为 user_solo、local_only 或 trivial_edit，并填写能对照原指令的 solo_basis。后两者分别要求显式 share=local 或 signals.kind=trivial_edit。查目录、管理偏好不建协作任务。已核实对侧完成工作的任务可以通过 advance 在本地收尾。
 
 | 任务特征 | 协作目的 | 分工与核验 |
 |---|---|---|
 | objective=review 且已有可读版本 | Relay / review | 只查错或符合性，标位置、依据与影响，禁止先造稿后复核 |
 | objective=dispute 或 risk=premise_disputed | Challenge / dispute | 核实归因和冲突前提，独立查混淆变量和反例 |
-| objective=verify 或 risk=method_sensitive | Parallel / independent-check | Gemini 解析推导，GPT 离散验算。列明 checks、单位、容差 |
+| objective=verify 或 risk=method_sensitive | Parallel / independent-check | 默认 Gemini 推导，GPT 验算。可用能力需求或 deducer 调整。列明 checks、单位、容差 |
 | objective=compare 或未指定目标的 kind=open_design | Parallel / alternatives | 需要选型时各提完整方案。列明体验、成本、维护、扩展或失败风险等 checks |
 | objective=create 或 transform，有确定的 interface 和两份独立 parts | Parallel / split | 一份成品，两份不同的可验收产物。仅按接口、覆盖和集成验收，不强制比较项 |
+| objective=create 或 transform，无前置工作也无需拆分 | Relay / draft-review | 写出单一新稿后审查实际版本。改写须有授权的 sources 或 files。不能预填 packet 或 artifact_ref |
 | 上游产物决定后续做法 | Relay / handoff | signals.upstream 明确输入，purpose 明确下游用途。对侧主创时还须给核准的 packet |
 
 先确认主目标。审查因果是否成立用 dispute。拿旧稿重写用 transform，稿件仅作素材。需要择优时先比较，选定后再拆分。只填当前阶段的结构，勿把后续私有分路材料附在同题任务上。缺少原稿、上游输入、用途或可靠接口时，先在授权范围内补齐，否则说明缺项。不要猜测，不能用 need=review 代替依据。
 
 复核时 signals.artifact_ref 取 user:packet（用户交来的正文放 packet）、file:1（files 中第一个已授权的非空文件，按 1 起算）或 stage:1-gemini（上一阶段已登记的回报编号，packet 需与回报字节相同且允许转交）。只读 advise 不读取文件或历史。prepare 与 advance 核验真实版本，协调者确认原稿确实来自用户及内容可读。明确指定 relay 且对侧主创时，由对侧交稿、本地审查，不能把对侧标成复核者。
+
+## 如何按角色分配
+
+先从任务语义提取能力。举例来说，同一份登录模块，改错侧重精确实现，写接入指南侧重跨文件梳理和长文组织。新稿可填 `"role_needs":{"author":["long_writing"],"review":["precision"]}`，放在 signals 内。
+
+- 新稿用 author / review，接力用 author / upstream，独立验算用 deduce / test。每项为不重复的能力名数组。明确指定的 lead、deducer 与实际工具要求优先。
+- 两个互补成果尚未指定承担方时，可先用 advise，给 signals.interface、work_items 和 role_needs.first / second。work_items 只含两组 output 和 criteria。按 outputs_by_family 再填 parts、各自的标题和授权。已指定的 parts 不会交换。含私有材料、文件或工具时直接按家族指定 parts。
+- [profiles.json](../scripts/profiles.json) 列出能力名和经验偏好。ability_hints 中 prior 表示经验，measured 表示两侧有同一来源且得分不同的匹配评测。按两种分工比较，先看评测，再看经验，平局按任务类型及窗口回退。用户要求节省对侧时，只有经验依据的单稿优先本地主笔。
+- observations 默认空。每条评测须含 skill、model、effort、排序的 tools、samples、date、source、score（0 到 1）。仅按简报显式给出的具体型号、档位和工具匹配。换型号、换档位或仅有一方结果时，回到经验建议。不得按印象填写评测或落盘用户正文。
 
 ## 互补并行示例
 

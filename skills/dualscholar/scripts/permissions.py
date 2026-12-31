@@ -22,9 +22,31 @@ def _validate_tool_list(items):
 
 def limits(brief):
     budget = brief.get("budget", {})
-    require(isinstance(budget, dict) and set(budget) <= {"jobs", "minutes"}, "仅支持工作助手次数、分钟预算。")
-    require(all(type(v) is int and v > 0 for v in budget.values()), "预算必须是正整数。")
+    require(isinstance(budget, dict) and set(budget) <= {"jobs", "minutes", "by_family", "conserve"},
+            "预算仅支持 jobs、minutes、by_family 和 conserve。")
+    require(all(type(budget[k]) is int and budget[k] > 0 for k in ("jobs","minutes") if k in budget),
+            "总次数和分钟预算必须是正整数。")
+    caps = budget.get("by_family", {})
+    require(isinstance(caps, dict) and set(caps) <= set(AGENTS)
+            and all(type(n) is int and n >= 0 for n in caps.values()), "家族上限须为非负整数。")
+    require("conserve" not in budget or budget["conserve"] in AGENTS, "节省对象须为 gpt 或 gemini。")
     return {"jobs": budget.get("jobs", 6), **budget}
+
+
+def counts(families):
+    result = dict.fromkeys(AGENTS, 0)
+    for who in families:
+        result[who] += 1
+    return result
+
+
+def check_budget(budget, required, used=None):
+    used = used or {}
+    total = sum(used.values()) + sum(required.values())
+    require(total <= budget["jobs"], f"含必要合并累计需要 {total} 次，超出总预算 {budget['jobs']} 次。")
+    for who, cap in budget.get("by_family", {}).items():
+        n = used.get(who, 0) + required.get(who, 0)
+        require(n <= cap, f"{who} 累计需要 {n} 次，超过该侧预算 {cap} 次。未派发。")
 
 
 def expand(brief):

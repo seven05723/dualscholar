@@ -6,14 +6,14 @@ import re
 
 from progress import ROLES
 
-VERSION = "1.3.3"
-V13 = (VERSION, "1.3.2", "1.3.1", "1.3.0")
+VERSION = "1.4.0"
+V13 = (VERSION, "1.3.3", "1.3.2", "1.3.1", "1.3.0")
 V12_PLUS = V13 + ("1.2.0",)
 TRIGGERS = ("$dualscholar", "/dualscholar")
 AGENTS = {"gpt": "codex", "gemini": "antigravity"}
 MODES = {"auto", "relay", "parallel", "challenge"}
 NEEDS = {
-    "split": "parallel", "none": "solo", "handoff": "relay", "review": "relay",
+    "draft-review": "relay", "split": "parallel", "none": "solo", "handoff": "relay", "review": "relay",
     "alternatives": "parallel", "independent-check": "parallel", "dispute": "challenge",
 }
 DEFAULT_NEED = {"auto": "none", "relay": "review", "parallel": "alternatives", "challenge": "dispute"}
@@ -91,8 +91,10 @@ def plan(b, *, legacy=False, reviewed=False, preview=False, v12=False):
     """Host supplies semantic intent. Explicit modes and authors outrank the defaults."""
     require(isinstance(b, dict) and b.get("invocation") in TRIGGERS,
             "仅接受当前用户明确调用的任务。")
-    from permissions import expand
-    b = expand(b)
+    from permissions import expand, limits, check_budget, counts
+    from abilities import allocation, assign_parts
+    budget = limits(b)
+    b = assign_parts(expand(b))
     extra = b.keys() - set(PUBLIC) - PRIVATE
     require(not extra, "简报含未知字段，请移除历史、私有笔记或拼写错误的字段。")
     require(text(b.get("goal")) and b.get("criteria"), "缺少目标或验收要求。")
@@ -146,16 +148,22 @@ def plan(b, *, legacy=False, reviewed=False, preview=False, v12=False):
     require(bool(b.get("files")) == (permission == "files"), "文件授权与 files 清单必须一致。")
     models = b.get("models", {})
     validate_models(models, b.get("efforts", {}))
+    suggested, evidence = allocation(b, need, host) if modern else (host, [])
     jobs = {}
     if route == "solo" and lead != host:
         jobs[other] = "author"
     elif route == "relay":
         jobs[other] = ("author" if lead != host else
-                       "review" if need == "review" else "evidence")
+                       "review" if need in ("review", "draft-review") else "evidence")
     elif need == "split":
         jobs = dict.fromkeys(AGENTS, "part")
     elif route == "parallel":
-        deducer = b.get("deducer", "gemini" if not legacy and mode == "auto" else (lead if lead in AGENTS else host))
+        default_deducer = lead if lead in AGENTS else host
+        if modern and need == "independent-check" and (mode == "auto" or evidence):
+            default_deducer = suggested
+        elif not legacy and mode == "auto":
+            default_deducer = "gemini"
+        deducer = b.get("deducer", default_deducer)
         jobs = {who: ("alternative" if need == "alternatives" else
                       "deduce" if who == deducer else "test") for who in AGENTS}
     elif route == "challenge":
@@ -187,8 +195,12 @@ def plan(b, *, legacy=False, reviewed=False, preview=False, v12=False):
             "blocked": blocked, "jobs": {} if blocked else jobs}
     merge = need == "split" and lead != host and not blocked
     result.update(estimated_calls=len(result["jobs"]) + int(merge), merge_required=merge)
-    from permissions import limits
-    require(result["estimated_calls"] <= limits(b)["jobs"], "预算不足以覆盖两路与指定主创合并。")
+    result["estimated_by_family"] = counts(list(result["jobs"]) + ([lead] if merge else []))
+    check_budget(budget, result["estimated_by_family"])
+    result["awaiting_draft"] = need == "draft-review" and lead == host and not blocked
+    result["ability_hints"] = evidence
+    if need == "split":
+        result["outputs_by_family"] = {w:part["output"] for w,part in b["signals"]["parts"].items()}
     if modern:
         result["opening_line"] = division.opening(b, result)
         result["display_ready"] = not result["jobs"] or {"actions","strengths","titles","rationale"} <= b.get("signals", {}).keys()
@@ -226,7 +238,7 @@ def spec(brief, role, copies, note=None, *, resources=None, sandbox=None, budget
         data["authorized_read_only_copies"] = copies
     from permissions import instructions
     if budget:
-        data["limits_this_worker"] = budget
+        data["limits_this_worker"] = {k: budget[k] for k in ("jobs", "minutes") if k in budget}
     if resources:
         data["authorized_tools"] = resources
     if sandbox:
@@ -282,19 +294,19 @@ def check_close(state, report):
     require(all(j["status"] in ("succeeded", "failed") for j in jobs),
             "仍有待派发、待回报或状态不明的任务。先对照 Orca 回执核实。")
     require(isinstance(report, dict) and not report.keys() - {
-        "author", "impact", "partner_work", "host_work", "same_side_work", "focus_topic", "open", "verification", "decisions", "changed_author"
+        "reviewed_sha256", "author", "impact", "partner_work", "host_work", "same_side_work", "focus_topic", "open", "verification", "decisions", "changed_author"
     }, "定稿字段无效。")
     author = report.get("author")
     require(author in ("gpt", "gemini", "undecided"), "需注明作者或保留争议。")
     require(text(report.get("impact")), "说明对结果的实际影响或检查范围。")
     issues = report.get("open", [])
     require(strings(issues), "open 应为未决项列表。")
-    failed = p["blocked"] or any(j["status"] == "failed" for j in jobs)
+    failed = p["blocked"] or p.get("cancelled", False) or any(j["status"] == "failed" for j in jobs)
     host = p.get("host", "gpt")
     if author in AGENTS and (author != host or (p["route"] in ("parallel", "challenge") and not failed)):
-        drafts = [j for j in jobs if j["who"] == author and j["status"] == "succeeded"
+        author_jobs = [j for j in jobs if j["who"] == author and j["status"] == "succeeded"
                   and j["role"] in ("author", "alternative", "deduce", "test", "position", "part", "merge", "revise")]
-        require(drafts, "缺少该主创的有效回报，审查或整理材料不能接管定稿。")
+        require(author_jobs, "缺少该主创的有效回报，审查或整理材料不能接管定稿。")
     locked = state.get("locked_lead") or (state["brief"].get("lead") if state["brief"].get("locked_lead") else None)
     if locked:
         require(author in (locked, "undecided"), "不可替换用户锁定的主创。")
@@ -324,13 +336,19 @@ def check_close(state, report):
         require(author in (p["lead"], "undecided"), "互补分工须由原定主创合并。")
         require(decisions and {"integration", *(j["id"] for j in jobs if j["role"] == "part")} <= checks.keys(),
                 "逐路登记产物覆盖、合并决定及 integration 接口实测或未决项。")
+    reviewed_sha256 = None
+    if p["need"] == "draft-review":
+        import drafts
+        reviewed_sha256 = drafts.review(state, report, failed)
+    else:
+        require("reviewed_sha256" not in report, "仅本轮起草后复核可登记新稿版本。")
     outstanding = list(issues)
     for claim, entry in checks.items():
         require(isinstance(entry, dict) and entry.get("method") in
                 ("source", "test", "calculation", "unresolved") and text(entry.get("evidence")),
                 f"核验项「{claim}」需写明一手来源、实测、验算或待核原因。模型一致不能代替证据。")
-        if p["need"] == "split" and entry["method"] != "unresolved":
-            require(entry.get("passed", True) is True, "未通过的互补成果须标 unresolved。")
+        if p["need"] in ("split", "draft-review") and entry["method"] != "unresolved":
+            require(entry.get("passed", True) is True, "未通过的核验项须标 unresolved。")
         if entry["method"] == "unresolved":
             outstanding.append(claim + " — " + entry["evidence"])
     if p["need"] == "split" and not failed and state["brief"]["signals"].get("kind") == "code":
@@ -364,7 +382,9 @@ def check_close(state, report):
         for j in jobs:
             if j["role"] == "part" and j["status"] == "failed":
                 outstanding.append(j["output"] + "未交付，补做内容需单列。")
-    return {"contributions": contributions, "need": p["need"], "outcome": "partial" if failed else "open" if outstanding else "complete",
+    if p["need"] == "draft-review" and not collab_complete:
+        reviewed_sha256 = None
+    return {"reviewed_sha256":reviewed_sha256, "contributions": contributions, "need": p["need"], "outcome": "partial" if failed else "open" if outstanding else "complete",
             "collab_complete": collab_complete, "partner_work": work,
             "routing_basis": p.get("routing_basis"), "free_open": list(issues),
             "route": p["route"], "host": host, "author": author, "impact": report["impact"],
