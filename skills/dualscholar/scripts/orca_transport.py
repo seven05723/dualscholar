@@ -42,7 +42,7 @@ def coordinator(explicit=None):
     if not owner:
         # V1/offline previews are GPT by default. A native chat cannot use this fallback.
         require(not os.environ.get("ORCA_STRUCTURED_SESSION"), "主会话 ID 缺失，不能猜测协调者。")
-        return explicit or "gpt", None
+        return explicit, None
     require(valid_token(owner), "会话 ID 无效。")
     response = inspect_local("agent", "show", "orca_session_id:" + owner)
     ids = {p.get("agent") for p in response.get("places", [])

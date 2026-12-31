@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>DualScholar 1.3.1 · 充分发挥 GPT 与 Gemini 各自优势，实现优势互补</title>
+<title>DualScholar 1.3.2 · 充分发挥 GPT 与 Gemini 各自优势，实现优势互补</title>
 <meta name="description" content="从 Orca 的 GPT 或 Gemini 主会话发起，充分发挥两个模型各自优势实现互补，体验 Auto 自动判断、Relay 接力复核、Parallel 互补并行与独立验算、Challenge 交叉质询。">
 <style>
 *{box-sizing:border-box}
@@ -383,9 +383,9 @@ details p{margin-top:14px;font-size:15.5px;max-width:64em}
 
 <header>
 <div class="wrap head">
-<a class="wordmark" href="#intro" aria-label="DualScholar 1.3.1 首页">
+<a class="wordmark" href="#intro" aria-label="DualScholar 1.3.2 首页">
 <svg viewBox="0 0 46 42" aria-hidden="true"><path d="M6 20V12c0-3 2-5 5-5h26m-7-5 7 5-7 6" stroke="#2554c7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 22v8c0 3-2 5-5 5H9m7 5-7-5 7-6" stroke="#007362" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 19 6 6 10-12" stroke="#102f34" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-DualScholar <small>v1.3.1</small></a>
+DualScholar <small>v1.3.2</small></a>
 <nav aria-label="项目导航"><a href="#strengths">各自优势</a><a href="#modes">四种模式</a><a href="#usage">使用指南</a><a href="#review">开发实录</a><a href="#start">使用条件</a><a class="gh-pill" href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer">GitHub · MIT</a><button class="copy" data-copy="brief" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制简介</button></nav>
 </div>
 </header>
@@ -655,7 +655,7 @@ DualScholar <small>v1.3.1</small></a>
 <div>
 <h3>我们实际验证到了哪一步？</h3>
 <p>V1.3.1 已在 macOS 本地 Orca 环境中完成 GPT 与 Gemini 双向实机派发验收，覆盖 Auto 路由、分工接力、独立验算、互补并行（含代码与测试合并实测）、交叉质询与透明纪要展示。</p>
-<p>仓库内置 <strong>153 项离线单元测试</strong>（使用独立 fake Orca CLI，不消耗额度），覆盖路由防误判、分路材料隔离、预算与阶段授权上限、原生回执核验及失败恢复。</p>
+<p>仓库内置 <strong>离线单元测试</strong>（使用独立 fake Orca CLI，不消耗额度），覆盖路由防误判、分路材料隔离、预算与阶段授权上限、原生回执核验及失败恢复。</p>
 </div>
 </div>
 <details><summary>材料交接范围、往返次数上限与验证边界</summary>
@@ -668,7 +668,7 @@ DualScholar <small>v1.3.1</small></a>
 </main>
 
 <footer class="wrap footer">
-<p>DualScholar 1.3.1 · MIT License · <a href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;text-underline-offset:4px">github.com/seven05723/dualscholar</a></p>
+<p>DualScholar 1.3.2 · MIT License · <a href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;text-underline-offset:4px">github.com/seven05723/dualscholar</a></p>
 <div class="footbuttons">
   <button class="copy" data-copy="post" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制分享文案</button>
   <button class="link" id="save" type="button">保存 Markdown 介绍<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1019,7 +1019,7 @@ function buildMarkdown(){
   ).join('\n\n');
 
   return [
-    '# DualScholar 1.3.1 · 让 GPT 和 Gemini 各展所长、优势互补',
+    '# DualScholar 1.3.2 · 让 GPT 和 Gemini 各展所长、优势互补',
     '',
     '**从哪一边发起都行，谁来主笔由你决定。**',
     '',
@@ -1062,7 +1062,7 @@ function buildMarkdown(){
     '## 使用条件与实测范围',
     '',
     '- **运行环境**：macOS 版 Orca，需本机可用的 Codex (GPT)、Antigravity (Gemini) 与 Python 3.9+（仅用标准库）。',
-    '- **验收覆盖**：已完成 GPT 与 Gemini 双向实机派发验收，内置 153 项离线单元测试。',
+    '- **验收覆盖**：V1.3.1 完成双向实机派发验收，后续补丁另见仓库测试说明。',
     '- **边界说明**：只交接获准的简报与指定文件只读副本，完整聊天留在原主会话；默认每项任务最多派发 6 次工作助手。权限约束依赖任务协议，不提供操作系统级沙箱。'
   ].join('\n') + '\n';
 }

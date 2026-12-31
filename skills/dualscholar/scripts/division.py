@@ -94,7 +94,8 @@ def validate_parts(b):
         require(not indices.intersection(files), "分路副本禁止广播，共用约定请写入 interface。")
         indices.update(files)
         require(strings(part.get("sources", [])), "每路 sources 须为文字列表。")
-        guard_public([s["interface"], part])
+        guard_public(s["interface"])
+        guard_public(part, data_fields=("sources",))
     require(len(indices) == len(b.get("files", [])), "文件均须明确归属，勿传未分配材料。")
 
 
@@ -117,35 +118,45 @@ def short(value, length=28):
     return value if len(value) <= length else value[:length-1] + "…"
 
 
+def display_field(value, key, limit):
+    require(text(value) and not re.search(r"[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]", value),
+            f"{key} 需为有效的展示文字。")
+    guard_public(value)
+    value = " ".join(value.split()).strip("。！？!? ")
+    require(value, f"{key} 缺少有效内容。")
+    if key == "titles":
+        # Validate before shortening. Allow protocol terms and decorator names,
+        # never paths, mail addresses or a bare @handle.
+        safe = re.sub(r"(?<![\w./])(?:HTTP/\d+(?:\.\d+)?|I/O)(?![\w./])", "", value, flags=re.I)
+        safe = re.sub(r"(?<!\S)@[A-Za-z_]\w*(?=\s*装饰器)", "", safe)
+        require(not re.search(r"[/\\]|https?:|@", safe, re.I), "标题不得含路径、网址或账号。")
+    return short(re.sub("[。！？]+", "，", value), limit)
+
+
 def validate_display(s):
     from progress import ROLES
     generic = set(ROLES.values()) | {"主创交稿", "核验成品", "整理材料", "完成任务", "提供输入并核验成品"}
+    result = dict(s)
     if "rationale" in s:
-        reason = s["rationale"]
-        require(text(reason) and len(reason) <= 36 and not re.search(r"[\x00-\x1f。！？]", reason),
-                "rationale 需用不超过 36 字的一句话说明本任务选路依据。")
-        guard_public(reason)
+        result["rationale"] = display_field(s["rationale"], "rationale", 36)
     for key, limit in (("actions", 64), ("strengths", 22), ("titles", 22)):
         if key not in s:
             continue
         pair = s[key]
         require(isinstance(pair, dict) and set(pair) == set(AGENTS), f"{key} 须分别写明 GPT 与 Gemini 的分工。")
-        for value in pair.values():
-            require(text(value) and len(value) <= limit and not re.search(r"[\x00-\x1f。！？\u2028\u2029]", value)
-                    and value.strip().removeprefix("负责").strip() not in generic,
-                    f"{key} 需提供具体、单行的任务短语，最多 {limit} 字。")
-            if key == "titles":
-                require(not re.search(r"[/\\]|https?:|@|[\x7f]", value), "标题不得含路径、网址或账号。")
-        guard_public(pair)
+        result[key] = {who: display_field(v, key, limit) for who, v in pair.items()}
+        require(all(v.removeprefix("负责").strip() not in generic for v in result[key].values()),
+                f"{key} 需提供具体的任务短语。")
     if "strengths" in s or "titles" in s:
         require({"actions", "strengths", "titles"} <= s.keys(), "请同时列出各自的具体动作、优势与公开短标题。")
+    return result
 
 
 def title_task(b, who, role):
     """Titles may reach the worker. Never reuse private actions, notes or evidence."""
     from progress import ROLES
     s = b.get("signals", {})
-    title = s.get("titles", {}).get(who)
+    title = validate_display(s).get("titles", {}).get(who)
     if role in ("focus", "revise", "merge"):
         return ROLES[role] + (" · " + short(title, 14) if title else "")
     return short(title, 22) if title else ROLES[role]
@@ -174,7 +185,7 @@ def default_actions(b, p):
 def opening(b, p):
     from progress import NAMES
     s = b.get("signals", {})
-    validate_display(s)
+    s = validate_display(s)
     if p["blocked"]:
         return "共享受限，预计派发 0 次。"
     if not p["jobs"]:

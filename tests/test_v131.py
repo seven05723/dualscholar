@@ -26,8 +26,8 @@ class Opening(unittest.TestCase):
 
     def test_no_generic_or_broken_pair(self):
         for bad in ({}, {"gpt":"核算积分数值"}, dict(ACTIONS, gemini="主创交稿"),
-                    dict(ACTIONS,gpt="负责整理证据"),dict(ACTIONS,gemini="改写\n文字"),
-                    dict(ACTIONS,gpt="/dualscholar"),dict(ACTIONS,gpt="A"*65)):
+                    dict(ACTIONS,gpt="负责整理证据"),dict(ACTIONS,gemini="改写\x01文字"),
+                    dict(ACTIONS,gpt="/dualscholar"),dict(ACTIONS,gpt="。")):
             with self.subTest(value=bad):
                 with self.assertRaises(ValueError):
                     workflow.plan(task(mode="parallel", signals={"actions":bad}))
@@ -209,7 +209,7 @@ class Cli(unittest.TestCase):
         self.assertTrue(a["display_ready"])
         self.assertIn("排版需先确定",a["opening_line"])
         self.assertLessEqual(len(a["opening_line"]),150)
-        s["rationale"] = "私有指令\n换行"
+        s["rationale"] = "私有指令\x01控制字符"
         self.assertTrue(advisor.advise(task(signals=s))["infeasible_reason"])
 
     def test_wrong_reply_chain(self):

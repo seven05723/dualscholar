@@ -41,6 +41,9 @@ def catalog(payload, who="gemini"):
 def resolve(options, model, effort=None):
     """IDs outrank display names. Never guess from partial or ambiguous matches."""
     require(text(model), "请提供型号 ID 或目录中的完整显示名。")
+    model = model.strip()
+    if isinstance(effort, str):
+        effort = effort.strip()
     matches = [m for m in options if m["id"] == model]
     if not matches:
         matches = [m for m in options if m["label"].casefold() == model.strip().casefold()]

@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -B -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
+  echo "Error: Python 3.9+ is required before installation." >&2
+  exit 1
+fi
+
 REPO_URL="${DUALSCHOLAR_REPO:-https://github.com/seven05723/dualscholar.git}"
 INSTALL_DIR="${DUALSCHOLAR_HOME:-$HOME/.local/share/dualscholar}"
 SCRIPT_DIR=""
@@ -36,6 +41,15 @@ if [ ! -f "$SOURCE_DIR/SKILL.md" ]; then
   exit 1
 fi
 
+VERSION="$(python3 -B "$SOURCE_DIR/scripts/dualscholar.py" --version)"
+for root in "$HOME/.codex/skills" "$HOME/.gemini/config/skills"; do
+  target="$root/dualscholar"
+  if [ -e "$target" ] && [ ! -L "$target" ]; then
+    echo "Error: existing non-symlink at $target. Back it up or move it first." >&2
+    exit 1
+  fi
+done
+
 link_skill() {
   local root="$1"
   local target="$root/dualscholar"
@@ -60,13 +74,14 @@ link_skill() {
 link_skill "$HOME/.codex/skills"
 link_skill "$HOME/.gemini/config/skills"
 
-if command -v python3 >/dev/null 2>&1; then
-  VERSION="$(python3 -B "$SOURCE_DIR/scripts/dualscholar.py" --version)"
-  echo "Verified: $VERSION"
-else
-  echo "Warning: python3 not found. DualScholar requires Python 3.9+." >&2
-fi
-
+for entry in "$HOME/.codex/skills/dualscholar" "$HOME/.gemini/config/skills/dualscholar"; do
+  if [ ! "$entry" -ef "$SOURCE_DIR" ] || [ ! -r "$entry/SKILL.md" ] ||
+     [ "$(python3 -B "$entry/scripts/dualscholar.py" --version)" != "$VERSION" ]; then
+    echo "Error: could not verify $entry" >&2
+    exit 1
+  fi
+done
+echo "Verified: $VERSION (both skill links; Orca session not tested)"
 echo ""
 echo "DualScholar is ready. Open a new GPT or Gemini chat in Orca and start with:"
 echo '  $dualscholar <your task>   or   /dualscholar <your task>'

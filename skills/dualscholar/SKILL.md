@@ -5,10 +5,10 @@ license: MIT
 compatibility: "macOS Orca with local Codex (GPT) & Antigravity (Gemini), Python 3.9+"
 metadata:
   author: seven05723
-  version: "1.3.1"
+  version: "1.3.2"
 ---
 
-# DualScholar 1.3.1
+# DualScholar 1.3.2
 
 ## 接单
 

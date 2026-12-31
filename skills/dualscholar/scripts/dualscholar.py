@@ -148,6 +148,10 @@ def run(args):
         return advisor.advise(obj(args.task))
     if args.command == "probe":
         host, owner = orca_transport.coordinator()
+        if owner is None:
+            return {"host": None, "partner": None, "verified_session": False, "version": VERSION,
+                    "window_selection": {}, "mode": "offline",
+                    "notice": "未识别 Orca 原生会话，仅支持明确 host 的离线预览。"}
         return {"host": host, "window_selection": identity.window_choice(owner, host), "verified_session": bool(owner), "partner": partner(host),
                 "installed": orca_transport.installed(), "version": VERSION}
     if args.command in ("models", "defaults"):
@@ -170,6 +174,7 @@ def run(args):
         brief = obj(args.brief)
         require(isinstance(brief, dict) and brief.get("invocation") in TRIGGERS, "仅接受明确调用。")
         host, owner = orca_transport.coordinator(brief.get("host"))
+        require(host, "非 Orca 会话，请在离线预览简报中明确 host。实际协作请在 Orca 内启动。")
         return session.prepare(dict(brief, host=host), args.work, owner)
     with session.locked(args.run) as (root, state):
         if args.command == "status":

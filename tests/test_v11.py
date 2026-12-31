@@ -409,10 +409,10 @@ class BothHosts(unittest.TestCase):
     def test_terminal_preview_cannot_send_or_write(self):
         self.env.pop("ORCA_AGENT_SESSION_ID")
         self.assertFalse(self.call("probe")["verified_session"])
-        self.prepare(mode="relay", packet="算例")
+        self.prepare(host="gpt", mode="relay", packet="算例")
         self.dispatch(code=2)
         self.assertFalse(list(self.markers.iterdir()))
-        self.prepare(solo_reason="user_solo", solo_basis="单方落盘测试", targets=self.delivery_paths())
+        self.prepare(host="gpt", solo_reason="user_solo", solo_basis="单方落盘测试", targets=self.delivery_paths())
         self.deliver(code=2)
 
     def test_non_gemini_model_rejected_even_on_antigravity(self):

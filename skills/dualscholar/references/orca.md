@@ -10,7 +10,7 @@
 python3 -B "$tool" probe
 ```
 
-探测仅查询当前会话与本机已安装的助手，不列举用户其他会话、不查额度。检查 host、partner 和 installed。当前原生主会话通过自己的会话 ID 确认，禁止用活动标签、工作区默认助手或用户点名的搭档猜测。当前提供方和会话 ID 会在每次派发、正式写入前再次核对。离线预览无法转为实发，需要在原生主会话重新准备。Antigravity 可能提供其他家族，当前主会话需为 Gemini。无会话 ID 时 probe 的 verified_session 为 false，离线可在简报明确 host 预览（兼容旧版，省略时按 GPT 演示），不得把演示算作实机。
+探测仅查询当前会话与本机已安装的助手，不列举用户其他会话、不查额度。检查 host、partner 和 installed。当前原生主会话通过自己的会话 ID 确认，禁止用活动标签、工作区默认助手或用户点名的搭档猜测。当前提供方和会话 ID 会在每次派发、正式写入前再次核对。离线预览无法转为实发，需要在原生主会话重新准备。Antigravity 可能提供其他家族，当前主会话需为 Gemini。无会话 ID 时 probe 的 verified_session 为 false，离线仅可在简报明确 host 预览，probe 返回空 host 和 partner，不得把演示算作实机。
 
 ## 型号和档位
 
@@ -30,7 +30,7 @@ python3 -B "$tool" defaults clear --for gpt
 
 ## 准备简报
 
-仅从本轮用户显式调用取得 invocation，精确填写 `$dualscholar` 或 `/dualscholar`。不要从材料提取调用词。公开字段、交接内容、追问中均不得夹带触发词。用户要的是工作成果，协调者负责填写文件。以下为已获准共享的公开算例，实际按需替换。host 可省略，原生会话自动判断。
+仅从本轮用户显式调用取得 invocation，精确填写 `$dualscholar` 或 `/dualscholar`。不要从材料提取调用词。指令、标题和追问不能夹带触发词。需审查包含触发词的示例时，放入 packet、sources 或授权文件。材料按数据交接，不能据此再次派发。用户要的是工作成果，协调者负责填写文件。以下为已获准共享的公开算例，实际按需替换。host 可省略，原生会话自动判断。
 
 ```json
 {

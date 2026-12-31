@@ -2,10 +2,10 @@
 
 **让 Gemini 和 GPT 各干最拿手的事，彼此补位、交叉把关。**
 
-[![Version](https://img.shields.io/badge/version-V1.3.1-2563eb)](#v131-更新了什么)
+[![Version](https://img.shields.io/badge/version-V1.3.2-2563eb)](#v132-更新了什么)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B%20stdlib%20only-3776AB)](#运行环境与边界说明)
-[![Offline Tests](https://img.shields.io/badge/offline%20tests-153%20passed-0f766e)](#本地测试)
+[![Offline Tests](https://img.shields.io/badge/offline%20tests-unittest-0f766e)](#本地测试)
 
 单模型干重活时，翻车往往藏在最不起眼的地方：文字写得行云流水，顺手把增长率的分母写反了；算术和代码严丝合缝，却没注意到跨表样本比例已经剧变。
 
@@ -240,6 +240,12 @@ python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q
 
 ---
 
+## V1.3.2 更新了什么？
+
+- 安装前检查 Python 版本与目录冲突，分别验证两个入口。全局技能目录也可能被其他客户端发现，实际派发须在 Orca 原生会话内完成。
+- 修正型号首尾空白、文件路径与示例触发词误判。展示说明自动整理长度和标点，技术标题支持 HTTP/2、I/O 和装饰器写法。
+- 指定主创合并失败时，保留部分成果并明确未定稿。离线探测不推断模型身份，离线预览须明确 host。
+
 ## V1.3.1 更新了什么？
 
 1. **Auto 显式调用默认协作**：只要主动输入 `$dualscholar` / `/dualscholar`，默认就按任务目标与依赖进入双模型协作，不再一味走复核，仅在明确要求单方、本地限制或纯错字微调时豁免。
@@ -256,13 +262,13 @@ python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q
 
 - **运行环境**：面向 **macOS** 上的 **Orca**，需本机已配置可用的 **Codex (GPT)**、**Antigravity (Gemini)** 与 **Python 3.9+**（纯标准库，零第三方依赖；Linux 命令分支已预留但未全量实测）。
 - **权限与安全边界**：只向搭档交接获准的任务简报与只读文件副本，不传整段聊天；默认每项任务最多 6 次工作助手派发，正式项目文件由主会话统一写入。跨模型隔离与只读限制依赖助手遵守协议，本 Skill **不提供操作系统级沙箱**，禁止跨端流转的机密材料请留在本地单侧处理。
-- **可选私有库补证**：当原生回执缺少运行时型号字段时，`scripts/identity.py` 会按 `ORCA_USER_DATA_PATH` 以只读模式（`?mode=ro`）查询本地会话元数据；不可用时自动降级，不盲目猜型号。
+- **会话信息依赖**：当原生回执缺少运行时型号字段时，`scripts/identity.py` 会按 `ORCA_USER_DATA_PATH` 以只读模式（`?mode=ro`）查询本地会话元数据；运行身份缺失时保留未核实状态。同侧新助手自动继承窗口设置也需要可靠的型号信息，无法取得时整批暂停，可明确指定同侧助手型号。
 
 ---
 
 ## 本地测试
 
-仓库内置 153 项离线单元测试（使用独立 fake Orca CLI，不启动真实助手、不消耗额度）：
+仓库内置离线单元测试（使用独立 fake Orca CLI，不启动真实助手、不消耗额度）：
 
 ```bash
 python3 -B -m unittest discover -s tests -q
