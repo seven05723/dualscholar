@@ -108,7 +108,7 @@ h1{font-size:clamp(38px,4.3vw,60px);font-weight:700;letter-spacing:-.04em;line-h
 .fact div{display:flex;align-items:baseline;flex-wrap:wrap;line-height:1.25;gap:4px 12px;margin-top:3px}
 .fact del,.fact .before{color:var(--muted);font-size:15px}
 .fact del{text-decoration:line-through 2px var(--edit)}
-.fact strong{color:var(--person);font-size:25px;font-weight:700}
+.fact strong{color:var(--person);font-size:20px;font-weight:700}
 .tip{gap:8px;align-items:flex-start;font-size:15px;line-height:1.65}
 .tip svg{width:18px;flex:none;margin-top:4px;color:var(--p)}
 
@@ -124,7 +124,7 @@ h1{font-size:clamp(38px,4.3vw,60px);font-weight:700;letter-spacing:-.04em;line-h
 .section-head{gap:24px;margin-bottom:28px;align-items:flex-end;flex-wrap:wrap}
 .section-head p{max-width:37em;font-size:16px;color:var(--muted)}
 
-/* 第二屏（新增）：Gemini 与 GPT 各自优势（为四种模式做铺垫） */
+/* 第二屏：Gemini 与 GPT 各自优势（为四种模式做铺垫） */
 .strengths{background:var(--soft);padding-block:70px 74px;border-block:1px solid #d7e5e3}
 .model-pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .mcol{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px 26px;display:flex;flex-direction:column;gap:16px}
@@ -212,7 +212,7 @@ h1{font-size:clamp(38px,4.3vw,60px);font-weight:700;letter-spacing:-.04em;line-h
 .fprompt code{font-weight:650;color:var(--p)}
 .fprompt button{white-space:nowrap;min-height:36px}
 
-/* 顶部一键安装条与 V1.3.1 透明展示条 */
+/* 顶部一键安装条与 分工展示条 */
 .install-strip{margin-top:18px;padding:14px 18px;border-radius:14px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .install-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .install-tabs{display:inline-flex;background:#e7efee;padding:3px;border-radius:8px;gap:3px}
@@ -241,27 +241,6 @@ h1{font-size:clamp(38px,4.3vw,60px);font-weight:700;letter-spacing:-.04em;line-h
 .ucard-foot{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--muted);line-height:1.6}
 @media(max-width:960px){.usage-grid{grid-template-columns:1fr}}
 
-/* 第四屏：开发实录 */
-.story{background:#103639;color:#fff;padding:66px 0 70px}
-.story-grid{display:grid;grid-template-columns:.95fr 1.05fr;align-items:start;gap:7%}
-.story p{margin-top:15px;color:#d7e9e6;font-size:16px;line-height:1.8}
-.check{gap:20px;margin-top:26px;flex-wrap:wrap}
-.check > div{display:grid;gap:8px}
-.check span{font-size:14px;color:#d7e9e6}
-.check > svg{width:38px;align-self:flex-end;margin-bottom:14px;color:#8baead}
-.track{gap:7px}
-.track b{color:#ffc4af;font:650 20px/1 var(--mono);display:grid;place-items:center;width:36px;height:36px;border-radius:6px;background:#703e32}
-.track.ok b{color:#b9ffe4;background:#0c6d57}
-.testcmd{margin-top:24px;padding:12px 14px;border-radius:10px;background:#0b282b;border:1px solid #2d5558;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.testcmd code{font-size:13px;color:#d9f3ee;overflow-wrap:anywhere}
-.testcmd button{color:#9ef0dc;font-size:13.5px;font-weight:600;white-space:nowrap}
-.testcmd button:hover{text-decoration:underline;text-underline-offset:4px}
-
-.review{list-style:none;padding:0}
-.review li+li{padding-top:18px;margin-top:18px;border-top:1px solid #35595c}
-.review h3{font-size:18px;font-weight:620}
-.review p{margin-top:6px;line-height:1.68;font-size:15.5px;color:#cde2de}
-
 /* 第五屏：使用条件 */
 .record{background:var(--soft)}
 .record-body{display:grid;grid-template-columns:1fr 1fr;gap:6%}
@@ -282,6 +261,62 @@ details p{margin-top:14px;font-size:15.5px;max-width:64em}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .no-js,.print-only{display:none}
 
+/* Auto routing walkthrough */
+.routing{padding-block:44px 64px;border-top:1px solid var(--line)}
+.route-label{font-size:15px;color:var(--p);font-weight:680;margin-bottom:8px}
+.route-intro{margin:12px 0 24px;color:var(--muted)}
+.route-demo{display:grid;grid-template-columns:39% 1fr;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.route-input,.route-output{min-width:0;padding:clamp(20px,2.45vw,34px)}
+.route-input{background:var(--soft);border-radius:16px 0 0 16px}
+.route-source,.route-caption,.route-note,.route-history summary span{color:var(--muted);font-size:14px}
+.route-source span{margin-inline:4px}
+.route-values{font-size:clamp(28px,3vw,40px);font-weight:680;line-height:1.3;margin:6px 0 18px}
+.route-values span{font-weight:400;color:var(--p);margin:0 6px}
+.route-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.route-options button{border-radius:8px;font-size:15px;font-weight:620;min-height:44px;border:1px solid var(--line);background:var(--paper)}
+.route-options button:hover{border-color:var(--p)}
+.route-options button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.route-prompt{padding:14px 16px;background:white;border-radius:10px;font-size:15px}
+.route-prompt button{margin-top:10px;min-height:26px}
+.route-caption{margin-top:12px;line-height:1.6}
+.route-result{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
+.route-result h3{font-size:clamp(20px,1.8vw,25px)}
+.route-result span{font-size:14px;color:var(--p);font-weight:650}
+.route-steps,.route-history ol{padding:0;list-style:none;margin-top:14px}
+.route-steps{counter-reset:step}
+.route-steps li{display:grid;grid-template-columns:auto 5em 1fr;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding:15px 0;counter-increment:step}
+.route-steps li:last-child{padding-bottom:0}
+.route-steps li:before{content:counter(step,decimal-leading-zero);font:600 13px var(--mono);color:var(--p)}
+.route-steps p{color:var(--muted);font-size:15px}
+.route-gpt,.route-note a{color:var(--p)}
+.route-gem{color:var(--g)}
+.route-note{margin:16px 0}
+.route-note a{text-decoration:underline;text-underline-offset:3px}
+.route-history{border-top:1px solid var(--line);padding-top:15px}
+.route-history summary{font-weight:650;cursor:pointer}
+.route-history summary span{font-weight:450}
+.route-history li{display:grid;grid-template-columns:5em 6em 1fr;font-size:15px;gap:8px;padding:6px 0}
+.route-history li span{color:var(--p)}
+@media(max-width:870px){
+  .route-demo{grid-template-columns:1fr}
+  .route-input{border-radius:16px 16px 0 0}
+  .route-steps li{padding:11px 0}
+}
+@media(max-width:560px){
+  .routing{padding-block:30px 42px}
+  .route-input,.route-output{padding:18px 16px}
+  .route-steps li{grid-template-columns:auto 1fr;gap:3px 9px}
+  .route-steps p{grid-column:2}
+  .route-history li{display:block}
+  .route-history li span{margin:0 10px}
+}
+@media print{
+  .route-options,.route-caption{display:none}
+  .route-demo{display:block}
+}
+
+.route-jump{color:var(--p);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+@media(min-width:871px) and (max-width:1150px){nav{gap:14px;font-size:14px}.head nav .copy{display:none}}
 @media (prefers-reduced-motion:reduce){
   *,*:before,*:after{transition:none!important;animation:none!important}
 }
@@ -371,8 +406,42 @@ details p{margin-top:14px;font-size:15.5px;max-width:64em}
   .p-block p,.p-block li{font-size:10pt;line-height:1.5}
   .p-block ul{margin-top:6px;padding-left:18px}
 }
+
+.route-values{font-size:clamp(24px,2.2vw,32px);margin:5px 0 20px}
+.route-options{grid-template-columns:repeat(3,1fr);margin-bottom:18px}
+.route-options button{font-size:15px}
+.route-prompt{line-height:1.65}
+.route-label a{margin-left:12px;font-size:14px}
+.explain{padding:46px 0 26px}
+.explain-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.explain a,.route-label a{color:var(--p);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.explain-head a{font-size:15px}
+.explain-grid{display:grid;grid-template-columns:1.04fr 1fr;gap:clamp(24px,4vw,60px);align-items:center}
+.decision-map .sm-map{display:none}.decision-map{margin:0;min-width:0}
+.decision-map svg{width:100%;height:auto;margin:auto;max-width:596px}
+.decision-map g.lit rect{fill:#14393b;stroke:#14393b}
+.decision-map g.lit text{fill:white}
+.profile-main{padding:24px 26px;background:white;border:1px solid var(--line);border-radius:15px}
+.profile-main h3{font-size:24px;margin-bottom:8px}
+.profile-main p{color:var(--muted);font-size:15px;line-height:1.65}
+.profile-side{margin-top:15px}
+.profile-side strong{font-size:16px}
+.traits{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}
+.traits button{min-height:39px;font-size:15px;font-weight:560;background:var(--soft);border-radius:7px;border:1px solid transparent}
+.gemini .traits button{color:var(--g);background:var(--g-soft)}
+.gpt .traits button{color:var(--p);background:var(--p-soft)}
+.traits button:hover{border-color:currentColor}
+.gemini .traits [aria-pressed=true]{background:var(--g);color:white}
+.gpt .traits [aria-pressed=true]{background:var(--p);color:white}
+#trait-note{margin:14px 0;border-left:3px solid var(--p);padding-left:12px;color:var(--ink);min-height:50px}
+.profile-main details{border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.profile-main summary{font-weight:630;cursor:pointer}
+.profile-main details p{margin-top:9px}
+.explain-foot{margin-top:22px;font-size:15px;color:var(--muted)}
+@media(max-width:960px){.explain-grid{grid-template-columns:1fr}.profile-main{padding:20px}.explain{padding-top:30px}}
+@media(max-width:550px){.route-options button{font-size:14px}.traits button{font-size:14px}.profile-main{padding:16px 12px}.traits{gap:5px}.profile-main h3{font-size:21px}.explain-head{gap:8px}.decision-map{overflow:auto}.decision-map svg:not(.sm-map){display:none}.decision-map .sm-map{display:block}}
 </style>
-<noscript><style>.no-js{display:grid;gap:14px;margin-top:16px}.controls,.flow-workbench,.action,.copy,.link,.caption{display:none}</style></noscript>
+<noscript><style>.route-demo{display:none}.no-js{display:grid;gap:14px;margin-top:16px}.controls,.flow-workbench,.action,.copy,.link,.caption{display:none}</style></noscript>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -386,7 +455,7 @@ details p{margin-top:14px;font-size:15.5px;max-width:64em}
 <a class="wordmark" href="#intro" aria-label="DualScholar 1.4.0 首页">
 <svg viewBox="0 0 46 42" aria-hidden="true"><path d="M6 20V12c0-3 2-5 5-5h26m-7-5 7 5-7 6" stroke="#2554c7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 22v8c0 3-2 5-5 5H9m7 5-7-5 7-6" stroke="#007362" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m15 19 6 6 10-12" stroke="#102f34" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
 DualScholar <small>v1.4.0</small></a>
-<nav aria-label="项目导航"><a href="#strengths">各自优势</a><a href="#modes">四种模式</a><a href="#usage">使用指南</a><a href="#review">开发实录</a><a href="#start">使用条件</a><a class="gh-pill" href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer">GitHub · MIT</a><button class="copy" data-copy="brief" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制简介</button></nav>
+<nav aria-label="项目导航"><a href="#routing">智能路由</a><a href="#strengths">各自优势</a><a href="#modes">四种模式</a><a href="#usage">使用指南</a><a href="#start">使用条件</a><a class="gh-pill" href="https://github.com/seven05723/dualscholar" target="_blank" rel="noopener noreferrer">GitHub · MIT</a><button class="copy" data-copy="brief" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制简介</button></nav>
 </div>
 </header>
 
@@ -395,7 +464,7 @@ DualScholar <small>v1.4.0</small></a>
 <div class="hero-grid">
 <div class="intro">
 <h1>GPT 和 Gemini，各展所长、优势互补</h1>
-<p class="lead">DualScholar 是运行在 Orca 里的双模型协作 Skill。让擅长长资料全局与自然成文的 Gemini，和擅长严密逻辑与精确编码的 GPT 双向配合——<strong>平时只输入 <code>$dualscholar</code> 加任务即自动进入 Auto 协作</strong>，也支持按需指定模式、主创与模型推理等级。</p>
+<p class="lead">在 Orca 里输入 <code>$dualscholar</code> 加上科研任务，GPT 和 Gemini 就能在当前对话里分工。V1.4.0 的 Auto 会根据你想交付的结果，选择谁先做、谁来核对。<a class="route-jump" href="#routing">试试智能语义路由 ↓</a></p>
 <div class="legend" aria-label="模型颜色图例">
   <span><i class="dot g" aria-hidden="true"></i>蓝色代表 Gemini</span>
   <span><i class="dot p" aria-hidden="true"></i>绿色代表 GPT</span>
@@ -409,8 +478,8 @@ DualScholar <small>v1.4.0</small></a>
 </div>
 
 <div class="stage">
-<article class="sheet" data-who="g" aria-label="真机案例演示">
-<div class="prooflabel"><strong id="section">初稿复核</strong><span>30 秒免文件自测样例（复杂科研与代码流程见下屏）</span></div>
+<article class="sheet" data-who="g" aria-label="分工示例">
+<div class="prooflabel"><strong id="section">初稿复核</strong><span>示例 · 论文研究方案</span></div>
 <div class="path" id="path"></div>
 <div class="result">
 <h2 id="title"></h2>
@@ -435,7 +504,66 @@ DualScholar <small>v1.4.0</small></a>
     <button class="copy" data-copy="install" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制安装命令</button>
   </div>
 </div>
-<p class="caption">切换主会话或主创，查看不同分工。示例根据实机验收整理，页面不会调用模型。</p>
+<p class="caption">切换主会话或主创，查看不同分工。此处为分工示例，页面不会调用模型。</p>
+</section>
+
+<section class="wrap routing" id="routing" aria-labelledby="routing-title">
+  <p class="route-label">V1.4.0 · 智能语义路由 <a href="#architecture">决策流程图 ↓</a></p>
+  <h2 class="section-title" id="routing-title">同一批文献，Auto 如何决定分工？</h2>
+  <p class="route-intro">切换任务，看看 Auto 何时先写后审，何时让双方独立提出方案，何时需要检验论据。</p>
+  <div class="route-demo">
+    <div class="route-input">
+      <div class="route-source">任务示例 <span>·</span> 论文开题</div>
+      <div class="route-values">同一批参考文献</div>
+      <div class="route-options" role="group" aria-label="切换任务目标">
+        <button type="button" data-route="write" aria-pressed="true">写方案</button>
+        <button type="button" data-route="compare" aria-pressed="false">比方案</button>
+        <button type="button" data-route="evidence" aria-pressed="false">查证据</button>
+      </div>
+      <div class="route-prompt"><p id="route-request"></p>
+        <button type="button" class="copy" data-copy="route"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cc"/></svg>复制这条任务</button>
+      </div>
+      <p class="route-caption">预设分工示例，切换任务不会调用模型或检索文献。</p>
+    </div>
+    <div class="route-output" aria-live="polite" aria-atomic="true">
+      <div class="route-result"><h3 id="route-name"></h3><span id="route-count"></span></div>
+      <ol class="route-steps">
+        <li><strong>语义理解</strong><p id="route-goal"></p></li>
+        <li><strong>任务分析</strong><p id="route-dependency"></p></li>
+        <li><strong>能力匹配</strong><p><b class="route-gpt">GPT</b> <span id="route-gpt"></span><br><b class="route-gem">Gemini</b> <span id="route-gem"></span></p></li>
+        <li><strong>协作决策</strong><p id="route-choice"></p></li>
+        <li><strong>结果验收</strong><p id="route-check"></p></li>
+      </ol>
+    </div>
+  </div>
+  <noscript><p>写论文方案用接力复核，比方案用独立提案，检验论据用交叉质询。</p></noscript>
+  <div class="explain" id="architecture">
+    <div class="explain-head"><h2 class="section-title">Auto 的五层决策流程</h2><a href="decision.html">展开流程图，查看源码依据 ↗</a></div>
+    <p class="route-intro">V1.3.3 主要按任务类型推荐主创。V1.4.0 进一步区分每个角色需要的能力，比较双方互换角色后的匹配程度。主会话理解需求，Python 控制器核对分工，无需额外的决策模型 API。</p>
+    <div class="explain-grid">
+      <figure class="decision-map"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Auto 五层决策流程，从任务理解到交付" viewBox="0 0 600 607" width="600" height="607" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle"><title>Auto 五层决策流程，从任务理解到交付</title><defs><marker id="arr" orient="auto" markerWidth="6" markerHeight="6" refX="5.4" refY="3"><path d="M0,0L6,3L0,6Z" fill="#67898e"/></marker></defs><path d="M300 44V66" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 132V160" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 226V254" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 320V348" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M172 288H194" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M512 377V382H406" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M404 566H434" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 414V429H118V443" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M118 505V519H300V532" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 414V429H300V443" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 505V519H300V532" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 414V429H482V443" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M482 505V519H300V532" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M196 566H22Q6 566 6 550V210Q6 194 22 194H194" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)"/><rect x="209.0" y="2.0" width="182" height="42" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="300" y="29" font-size="17" font-weight="630" fill="#ffffff">直接说任务</text><rect x="196.0" y="68.0" width="208" height="64" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="300" y="96" font-size="17" font-weight="630" fill="#214eba">① 语义理解</text><text x="300" y="116" font-size="14" font-weight="450" fill="#415c62">明确要交付什么</text><rect x="196.0" y="162.0" width="208" height="64" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="300" y="190" font-size="17" font-weight="630" fill="#214eba">② 任务拆解</text><text x="300" y="210" font-size="14" font-weight="450" fill="#415c62">判断先后依赖和风险</text><rect x="196.0" y="256.0" width="208" height="64" fill="#e6f6f1" stroke="#80cbb6" stroke-width="1.3" rx="9"/><text x="300" y="284" font-size="17" font-weight="630" fill="#006854">③ 能力匹配</text><text x="300" y="304" font-size="14" font-weight="450" fill="#415c62">按角色比较两种分工</text><rect x="196.0" y="350.0" width="208" height="64" fill="#fff4de" stroke="#e5ba72" stroke-width="1.3" rx="9"/><text x="300" y="378" font-size="17" font-weight="630" fill="#8d500a">④ 协作决策</text><text x="300" y="398" font-size="14" font-weight="450" fill="#415c62">核对条件，确认模式</text><rect x="12.0" y="256.0" width="160" height="64" fill="#e6f6f1" stroke="#80cbb6" stroke-width="1.3" rx="9"/><text x="92" y="284" font-size="16" font-weight="630" fill="#006854">12 维能力档案</text><text x="92" y="304" font-size="13" font-weight="450" fill="#415c62">按需选取能力</text><rect x="430.0" y="293.0" width="164" height="84" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="512" y="331" font-size="16" font-weight="630" fill="#314e54">指定与约束</text><text x="512" y="351" font-size="13" font-weight="450" fill="#415c62">角色、工具、次数</text><rect x="196.0" y="534.0" width="208" height="64" fill="#f4efff" stroke="#b8a8e6" stroke-width="1.3" rx="9"/><text x="300" y="562" font-size="17" font-weight="630" fill="#543ba0">⑤ 执行与反馈</text><text x="300" y="582" font-size="14" font-weight="450" fill="#415c62">核对稿件、证据与结果</text><rect x="436.0" y="544.0" width="144" height="44" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="508" y="572" font-size="17" font-weight="630" fill="#ffffff">交付结果</text><g data-path="Relay"><rect x="46.0" y="445.0" width="144" height="60" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="118" y="471" font-size="17" font-weight="630" fill="#314e54">Relay</text><text x="118" y="491" font-size="14" font-weight="450" fill="#415c62">接力复核</text></g><g data-path="Parallel"><rect x="228.0" y="445.0" width="144" height="60" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="300" y="471" font-size="17" font-weight="630" fill="#314e54">Parallel</text><text x="300" y="491" font-size="14" font-weight="450" fill="#415c62">独立并行</text></g><g data-path="Challenge"><rect x="410.0" y="445.0" width="144" height="60" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="482" y="471" font-size="17" font-weight="630" fill="#314e54">Challenge</text><text x="482" y="491" font-size="14" font-weight="450" fill="#415c62">交叉质询</text></g><text x="98" y="551" font-size="14" font-weight="520" fill="#526f73">必要时重新分工</text><text x="99" y="590" font-size="13" font-weight="420" fill="#526f73">预算允许时最多一次</text></svg><svg class="sm-map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Auto 五层决策流程" viewBox="0 0 360 610" width="360" height="610" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle"><title>Auto 五层决策流程</title><defs><marker id="mx" orient="auto" markerWidth="6" markerHeight="6" refX="5.4" refY="3"><path d="M0,0L6,3L0,6Z" fill="#67898e"/></marker></defs><path d="M180 41v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 124v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 207v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 290v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 373v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 539v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><rect x="57.0" y="64.0" width="246" height="60" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="180" y="90" font-size="17" font-weight="630" fill="#214eba">① 语义理解</text><text x="180" y="110" font-size="14" font-weight="450" fill="#415c62">明确交付目标</text><rect x="57.0" y="147.0" width="246" height="60" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="180" y="173" font-size="17" font-weight="630" fill="#214eba">② 任务拆解</text><text x="180" y="193" font-size="14" font-weight="450" fill="#415c62">判断先后依赖和风险</text><rect x="57.0" y="230.0" width="246" height="60" fill="#e6f6f1" stroke="#80cbb6" stroke-width="1.3" rx="9"/><text x="180" y="256" font-size="17" font-weight="630" fill="#006854">③ 能力匹配</text><text x="180" y="276" font-size="14" font-weight="450" fill="#415c62">对照 12 维档案分配角色</text><rect x="57.0" y="313.0" width="246" height="60" fill="#fff4de" stroke="#e5ba72" stroke-width="1.3" rx="9"/><text x="180" y="339" font-size="17" font-weight="630" fill="#8d500a">④ 协作决策</text><text x="180" y="359" font-size="14" font-weight="450" fill="#415c62">核对指定角色、权限与次数</text><rect x="107.5" y="3.0" width="145" height="38" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="180" y="28" font-size="17" font-weight="630" fill="#ffffff">直接说任务</text><rect x="62.0" y="479.0" width="236" height="60" fill="#f4efff" stroke="#b8a8e6" stroke-width="1.3" rx="9"/><text x="180" y="505" font-size="17" font-weight="630" fill="#543ba0">⑤ 执行与反馈</text><text x="180" y="525" font-size="14" font-weight="450" fill="#415c62">核对版本和依据</text><rect x="109.0" y="564.0" width="142" height="40" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="180" y="590" font-size="17" font-weight="630" fill="#ffffff">交付结果</text><path d="M180 394H70V408" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M70 460V470H180V478" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><g data-path="Relay"><rect x="18.0" y="408.0" width="104" height="52" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="70" y="430" font-size="16" font-weight="630" fill="#314e54">Relay</text><text x="70" y="450" font-size="13" font-weight="450" fill="#415c62">接力复核</text></g><path d="M180 394H180V408" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 460V470H180V478" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><g data-path="Parallel"><rect x="128.0" y="408.0" width="104" height="52" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="180" y="430" font-size="16" font-weight="630" fill="#314e54">Parallel</text><text x="180" y="450" font-size="13" font-weight="450" fill="#415c62">独立并行</text></g><path d="M180 394H290V408" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M290 460V470H180V478" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><g data-path="Challenge"><rect x="238.0" y="408.0" width="104" height="52" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="290" y="430" font-size="16" font-weight="630" fill="#314e54">Challenge</text><text x="290" y="450" font-size="13" font-weight="450" fill="#415c62">交叉质询</text></g><path d="M62 509H7V177H55" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="5 4" marker-end="url(#mx)"/><text x="74" y="560" font-size="13" font-weight="480" fill="#153638">必要时调整</text></svg></figure>
+      <div class="profile-main" id="profile">
+        <h3>12 维模型能力档案</h3>
+        <p>写论文方案时，主笔需要综合文献，复核需要精确核对。按当前档案，前者倾向 Gemini，后者倾向 GPT。点选下方能力查看用途。</p>
+        <div class="profile-side gemini"><strong class="route-gem">Gemini</strong><div class="traits" role="group" aria-label="Gemini 的经验偏好"><button type="button" data-trait="synthesis" data-note="从多篇论文中归纳共识、分歧和待解问题。" aria-pressed="true">多源综合</button><button type="button" data-trait="materials" data-note="从论文和实验记录中提取研究条件。" aria-pressed="false">材料梳理</button><button type="button" data-trait="long_writing" data-note="把零散要点组织成完整、连贯的文章。" aria-pressed="false">长文写作</button><button type="button" data-trait="visual" data-note="从图片、图表和截图中读取信息。" aria-pressed="false">图表理解</button><button type="button" data-trait="cross_file" data-note="追踪散落在不同文件里的关联。" aria-pressed="false">跨文件分析</button><button type="button" data-trait="deduction" data-note="从已知条件逐步推出结果。" aria-pressed="false">推导</button></div></div><div class="profile-side gpt"><strong class="route-gpt">GPT</strong><div class="traits" role="group" aria-label="GPT 的经验偏好"><button type="button" data-trait="calculation" data-note="复算实验数据，检查均值和误差。" aria-pressed="false">数值计算</button><button type="button" data-trait="precision" data-note="逐项核对引文、单位和统计口径。" aria-pressed="false">精确核对</button><button type="button" data-trait="counterexample" data-note="找出能让原结论不成立的条件。" aria-pressed="false">构造反例</button><button type="button" data-trait="code" data-note="把约定的功能写成可运行的代码。" aria-pressed="false">代码实现</button><button type="button" data-trait="debug" data-note="定位引发异常的步骤和原因。" aria-pressed="false">故障排查</button><button type="button" data-trait="testing" data-note="设计能验证关键条件和边界的测试。" aria-pressed="false">测试设计</button></div></div>
+        <p id="trait-note" aria-live="polite"><b>多源综合</b>　从多篇论文中归纳共识、分歧和待解问题。</p>
+        <details><summary>两种分工怎么比较？</summary><p>对需要分配角色的任务，控制器比较双方互换角色后的匹配情况。先看同源、条件匹配且分数有差异的评测，再看经验偏好。打平时按任务类型和当前窗口等规则决定。</p><p>评测需匹配各自的型号、推理等级、工具和能力项。<a href="https://github.com/seven05723/dualscholar/blob/main/skills/dualscholar/scripts/profiles.json">查看档案</a></p></details>
+        <p style="margin-top:12px;font-size:14px">以上是可调整的经验偏好，当前档案尚未录入实测分数。</p>
+      </div>
+    </div>
+    <p class="explain-foot">你指定的模式和主创优先。派发前核对权限和剩余次数，交稿后核对送审版本。需要调整时，在预算内最多重新分工一次。<a href="#modes">查看各模式流程图 ↓</a></p>
+  </div>
+  <details class="route-history" id="roadmap">
+    <summary>版本路线　<span>从稳定派发到能力校准</span></summary>
+    <ol>
+      <li><b>V1.3.1</b><span>已发布</span>支持互补并行，开场说明分工，结束时列出各方贡献。</li>
+      <li><b>V1.3.2</b><span>已发布</span>修复文件交接误判、选型冲突和合并失败后的署名问题。</li>
+      <li><b>V1.3.3</b><span>已发布</span>增加 Orca 自检、派发恢复与临时副本清理，支持按需保留助手。</li>
+      <li><b>V1.4.0</b><span>当前版本</span>按交付目标选择模式，按子任务匹配角色，核对预算和送审版本。</li>
+      <li><b>V1.4.1</b><span>规划中</span>优化模型选择与中途调整，减少等待和重复派发。</li>
+      <li><b>V1.4.2</b><span>规划中</span>按型号、推理等级和工具条件做对照评测，校准分工建议。</li>
+    </ol>
+  </details>
 </section>
 
 <section class="strengths" id="strengths">
@@ -489,7 +617,7 @@ DualScholar <small>v1.4.0</small></a>
         <tr>
           <td data-label="实际任务"><strong>已有目标，想让系统自动挑最合适分工</strong></td>
           <td data-label="单模型痛点">每次手动想模式麻烦，一味走“写完再复核”又太僵化</td>
-          <td data-label="对应模式"><strong>Auto 自动判断（V1.3.1 升级）</strong>：显式调用默认必协作，按交付目标与依赖自动分流到接力、并行或质询</td>
+          <td data-label="对应模式"><strong>Auto 自动判断</strong>：显式调用默认必协作，按交付目标与依赖自动分流到接力、并行或质询</td>
         </tr>
         <tr>
           <td data-label="实际任务"><strong>读几十页报告写代码，或写完长稿怕有错</strong></td>
@@ -499,7 +627,7 @@ DualScholar <small>v1.4.0</small></a>
         <tr>
           <td data-label="实际任务"><strong>统一接口下拆成实现与边界测试同时推进</strong></td>
           <td data-label="单模型痛点">单线串行慢，且同一上下文写代码又写测试容易带同一种盲区</td>
-          <td data-label="对应模式"><strong>Parallel · 互补并行（V1.3.1 新增）</strong>：GPT 写实现与异常处理，Gemini 独立设计边界测试，主会话合并实测</td>
+          <td data-label="对应模式"><strong>Parallel · 互补并行</strong>：GPT 写实现与异常处理，Gemini 独立设计边界测试，主会话合并实测</td>
         </tr>
         <tr>
           <td data-label="实际任务"><strong>关键公式推导、工程计算与双方案比选</strong></td>
@@ -538,7 +666,7 @@ DualScholar <small>v1.4.0</small></a>
         <button class="sub-tab" data-sub="review" aria-pressed="false" type="button">方式 B：主创复核</button>
       </div>
       <div class="sub-tabs" id="parallelSub" role="group" aria-label="Parallel 独立并行的两种工作方式" hidden>
-        <button class="sub-tab" data-psub="split" aria-pressed="true" type="button">方式 A：互补并行（新增）</button>
+        <button class="sub-tab" data-psub="split" aria-pressed="true" type="button">方式 A：互补并行</button>
         <button class="sub-tab" data-psub="check" aria-pressed="false" type="button">方式 B：独立验算</button>
       </div>
       <button class="swap-btn" id="swapRole" type="button">⇄ 互换 Gemini / GPT 角色</button>
@@ -552,7 +680,7 @@ DualScholar <small>v1.4.0</small></a>
 
   <div id="fCanvas" role="tabpanel"></div>
 
-  <div class="fmeta" id="fMeta" aria-label="V1.3.1 透明展示三件套"></div>
+  <div class="fmeta" id="fMeta" aria-label="开场、任务标题和协作纪要"></div>
 
   <div class="fexample">
     <h4 id="fExTitle"></h4>
@@ -569,7 +697,7 @@ DualScholar <small>v1.4.0</small></a>
 <div class="no-js">
   <div class="p-block"><h3>Auto · 自动判断（V1.4.0）</h3><p>显式调用 DualScholar 时默认启用双模型协作，按最终交付目标与子任务依赖自动选路：新稿先写后审，已有原稿直接查错，前后依赖走接力，接口已定可拆分走互补并行，关键计算走独立验算，争议前提走交叉质询。</p></div>
   <div class="p-block"><h3>Relay · 接力复核（含分工接力与主创复核）</h3><p>分工接力让一方先读长资料提取关键参数，再只把干净清单传给另一方写代码或成文；主创复核让主创先写完整初稿，另一方只读审查找漏洞，只退回错误证据而不改乱原文，由原主创自己修改定稿。</p></div>
-  <div class="p-block"><h3>Parallel · 独立并行（含 V1.3.1 新增互补并行与独立验算）</h3><p>互补并行在统一接口下让 GPT 写实现与异常处理、Gemini 独立设计边界测试，主会话合并实测；独立验算向两个新上下文发送同一份去暗示题目，两边用不同方法各自交卷再核对。</p></div>
+  <div class="p-block"><h3>Parallel · 独立并行（含互补并行与独立验算）</h3><p>互补并行在统一接口下让 GPT 写实现与异常处理、Gemini 独立设计边界测试，主会话合并实测；独立验算向两个新上下文发送同一份去暗示题目，两边用不同方法各自交卷再核对。</p></div>
   <div class="p-block"><h3>Challenge · 交叉质询</h3><p>针对容易踩隐含假设的结论，两边分别核查样本结构陷阱与每行数字反例，必要时对最关键的分歧聚焦追问一次。证据充分就直接定案；原始数据本身不足以证明因果时，诚实保留为未决项。</p></div>
 </div>
 </section>
@@ -586,11 +714,9 @@ DualScholar <small>v1.4.0</small></a>
       <h3>直接发任务（默认 Auto）</h3>
       <p>不用操心分工。只带触发词提出你的自然语言任务，系统会自动按目标与依赖挑选最合适的互补模式。</p>
       <div class="uex">
-        <div class="ucmd">$dualscholar 帮我梳理这批文献的核心分歧，写一份结构化综述。</div>
-        <div class="ucmd">$dualscholar 重构这个模块，核对边界条件并补齐单元测试。</div>
-        <div class="ucmd">$dualscholar 把实验记录写成周报，尽量省 Gemini 额度。先给分工建议，不派发。</div>
+        <div class="ucmd">$dualscholar 帮我梳理这批文献的核心分歧，写一份综述。</div>
       </div>
-      <div class="ucard-foot">看完预览可回复“按此执行”。需要硬上限时可说“最多派发 Gemini 助手 1 次”。</div>
+      <div class="ucard-foot">想先看分工，句尾加“先给分工建议，不派发”。看完可回复“按此执行”。</div>
     </article>
 
     <article class="ucard">
@@ -598,11 +724,11 @@ DualScholar <small>v1.4.0</small></a>
       <h3>手动指定模式与主创</h3>
       <p>对流程有明确想法时，在任务里顺口点名 <code>Relay</code> / <code>Parallel</code> / <code>Challenge</code> 或指定哪一方主笔即可。</p>
       <div class="uex">
-        <div class="ucmd">$dualscholar 用 Relay 复核，查这段初稿的分母和逻辑漏洞，保留原语风。</div>
-        <div class="ucmd">$dualscholar 用 Parallel 互补并行，实现该接口并同步设计边界测试。</div>
-        <div class="ucmd">$dualscholar 用 Challenge 交叉质询，核实这组数据能否证明因果。</div>
+        <div class="ucmd">$dualscholar 用 Relay 写一段文献综述，写完对照原文核查引用。</div>
+        <div class="ucmd">$dualscholar 用 Parallel 按这个接口写代码，同时设计边界测试。</div>
+        <div class="ucmd">$dualscholar 用 Challenge 检查这组数据能否支持我的结论。</div>
       </div>
-      <div class="ucard-foot">角色自由互换：任何窗口都可点名“由 Gemini 主笔”或“由 GPT 主笔”。</div>
+      <div class="ucard-foot">可以直接指定主创，如“这次由 Gemini 主笔，GPT 核对数据”。</div>
     </article>
 
     <article class="ucard">
@@ -620,29 +746,6 @@ DualScholar <small>v1.4.0</small></a>
 </div>
 </section>
 
-<section class="story" id="review">
-<div class="wrap story-grid">
-<div>
-<h2 class="section-title">我们用 DualScholar 审查了它自己的代码</h2>
-<p>开发 V1.1 时，我们就用了上面的 <strong>Relay 接力复核</strong>：GPT 完成候选代码实现，擅长跨文件看全局的 Gemini 只读审查了 5 份源码副本，找出 3 个边界漏洞；GPT 随后把它们写成 4 项回归测试，先复现失败，再逐个修好。</p>
-<div class="check" aria-label="修复前四项测试失败，修复后四项测试通过">
-<div><span>修复前 · 4 项测试失败</span><div class="track" aria-hidden="true"><b>×</b><b>×</b><b>×</b><b>×</b></div></div>
-<svg viewBox="0 0 36 16" aria-hidden="true"><use href="#line"/></svg>
-<div><span>修复后 · 4 项测试通过</span><div class="track ok" aria-hidden="true"><b>✓</b><b>✓</b><b>✓</b><b>✓</b></div></div>
-</div>
-<div class="testcmd">
-  <code id="regcmd">python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q</code>
-  <button data-copy="reg" type="button">复制本地验证命令</button>
-</div>
-</div>
-<ul class="review">
-<li><h3>前一步复核失败，正式文件还会被覆盖吗？</h3><p>现在会在写入前核对所有必选阶段。只要要求的复核没完成，就只保留阶段草稿，原文件保持不变。</p></li>
-<li><h3>两份回执的派发编号撞了，结果怎么找回？</h3><p>冲突的旧编号单独留作核查记录。查明真实任务号和派发号后，依然可以按实际运行记录补登回来。</p></li>
-<li><h3>撤回一份还没发出去的预览，会影响原稿吗？</h3><p>分别验证了追问和修订两种撤回情况。撤回后自动恢复原主创与首轮有效成果，也不白扣派发次数。</p></li>
-</ul>
-</div>
-</section>
-
 <section class="record" id="start">
 <div class="wrap">
 <div class="section-head"><h2 class="section-title">试用前要知道的两件事</h2></div>
@@ -654,7 +757,7 @@ DualScholar <small>v1.4.0</small></a>
 </div>
 <div>
 <h3>我们实际验证到了哪一步？</h3>
-<p>V1.3.1 已在 macOS 本地 Orca 环境中完成 GPT 与 Gemini 双向实机派发验收，覆盖 Auto 路由、分工接力、独立验算、互补并行（含代码与测试合并实测）、交叉质询与透明纪要展示。</p>
+<p>V1.4.0 已通过 193 项离线测试。24 道预先标注的任务从两种窗口回放，48 次选路或阻断均符合预期。新版双向实机验收待完成。</p>
 <p>仓库内置 <strong>离线单元测试</strong>（使用独立 fake Orca CLI，不消耗额度），覆盖路由防误判、分路材料隔离、预算与阶段授权上限、原生回执核验及失败恢复。</p>
 </div>
 </div>
@@ -683,68 +786,80 @@ DualScholar <small>v1.4.0</small></a>
 const arrSvg = '<svg viewBox="0 0 36 16" aria-hidden="true"><use href="#line"/></svg>';
 const $=id=>document.getElementById(id);
 
-const HERO_CASES = [
-  {
-    key:"gg",
-    section:"初稿复核 · Gemini 主会话",
-    steps:[
-      {who:"Gemini",role:"起草初稿",good:"擅长连贯成文"},
-      {who:"GPT",role:"独立复核",good:"擅长核对公式分母"},
-      {who:"Gemini",role:"复算定稿",good:"保留原本语气"}
-    ],
-    edges:["传只读初稿","只退回错误证据"],
-    title:"一眼揪出“两个百分比写反了”",
-    given:"完成同样的工作，耗时从 120 秒降到 90 秒。初稿写成了“耗时下降 1/3，单位时间产量提高 25%”。",
-    pair:[["耗时降幅（以原 120 秒为基准）","1/3","25%",true],["单位时间产量增幅","25%","1/3",true]],
-    decision:"GPT 指出比较分母用反了，没有乱改原句。Gemini 按原耗时和原产量独立复算后改好定稿。",
-    cmd:"$dualscholar 我用 Gemini 主笔，请 GPT 独立复核，再由 Gemini 复算并定稿。只分享这句初稿。同等工作量下，耗时从 120 秒降到 90 秒，耗时下降三分之一，单位时间产量提高 25%。"
+// Preset examples, checked against the V1.4.0 adviser. No live model requests.
+const routingCases = {
+  "write": {
+    "task": "帮我写一份论文研究方案。",
+    "name": "Relay · 起草后复核",
+    "calls": 1,
+    "goal": "交付一份研究方案，说明研究什么、为什么值得做、怎么验证。",
+    "dependency": "先写出完整方案，再对照文献核查研究依据和方法。",
+    "gpt": "检查引用是否准确，验证方法能否回答研究问题。",
+    "gem": "梳理已有研究和待解决的问题，起草方案。",
+    "choice": "Gemini 起草，GPT 复核这版方案。需要修改时交还原主笔。",
+    "check": "区分文献已有结论和本文拟验证的假设，标明缺少依据的地方。"
   },
-  {
-    key:"gp",
-    section:"分工接力 · Gemini 主会话",
-    steps:[
-      {who:"Gemini",role:"整理条件",good:"擅长理清观测与单位"},
-      {who:"GPT",role:"主笔定稿",good:"擅长严密计算与收束边界"},
-      {who:"Gemini",role:"核对交付",good:"在原窗口直接交稿"}
-    ],
-    edges:["只传整理好的参数","传回两句定稿"],
-    title:"耗时更短了，但总核秒数变多了",
-    given:"同一工作量，旧版用 4 核运行 120 秒，新版用 8 核运行 75 秒。",
-    pair:[["运行耗时","120 → 75 秒","−37.5%",false],["核心数 × 耗时","480 → 600 核秒","+25%",false]],
-    decision:"GPT 算清两项变化，并保留“不能据此推算实际功耗”的限制。Gemini 复算无误后原样采用。",
-    cmd:"$dualscholar Gemini 先整理观测和单位，交给 GPT 主笔定稿。工作量相同，旧版 4 核运行 120 秒，新版 8 核运行 75 秒。用两句话说明耗时和核秒数变化，结论限于该样本，不推断实际功耗。仅分享本题。"
+  "compare": {
+    "task": "独立设计两套论文研究方案，比较数据需求和验证难度。",
+    "name": "Parallel · 独立提案",
+    "calls": 2,
+    "goal": "拿到两套可选的研究方案，判断哪套更适合现有条件。",
+    "dependency": "两边使用同一批资料，不需要等对方先交稿。",
+    "gpt": "独立提出研究问题、所需数据和验证步骤。",
+    "gem": "独立提交另一套完整方案，说明方法依据和局限。",
+    "choice": "两边各自完成方案，收齐后再按同一标准比较。",
+    "check": "逐项对比数据能否取得、实验能否实施、结论能否验证。"
   },
-  {
-    key:"pg",
-    section:"分工接力 · GPT 主会话",
-    steps:[
-      {who:"GPT",role:"整理观测",good:"擅长锁定指标与口径"},
-      {who:"Gemini",role:"主笔定稿",good:"擅长把数据写成自然段落"},
-      {who:"GPT",role:"核对交付",good:"检查数字单位没跑偏"}
-    ],
-    edges:["只传数据与写作要求","传回完整结论"],
-    title:"速度更快，同时占了更多内存",
-    given:"同一批样本，新算法把每次耗时从 80 秒压到 60 秒，峰值内存从 4 GiB 升到 5 GiB。",
-    pair:[["每次耗时","80 → 60 秒","−25%",false],["峰值内存","4 → 5 GiB","+25%",false]],
-    decision:"Gemini 写成通顺的对比结论，完整保留两项指标单位。GPT 复算无误后原样交付。",
-    cmd:"$dualscholar GPT 整理以下数据与比较口径，交给 Gemini 主笔定稿。对同一批样本，旧算法每次用时 80 秒，峰值内存 4 GiB，新算法为 60 秒、5 GiB。用两句话说明变化，不推断总资源消耗。仅分享本题。"
-  },
-  {
-    key:"pp",
-    section:"初稿复核 · GPT 主会话",
-    steps:[
-      {who:"GPT",role:"起草初稿",good:"先给出结论草稿"},
-      {who:"Gemini",role:"独立复核",good:"独立检查比较基准"},
-      {who:"GPT",role:"复算定稿",good:"按原长重新核实"}
-    ],
-    edges:["传待审初稿","退回基准问题"],
-    title:"多了两米，增幅该按哪个基准算？",
-    given:"一段长度从 6 米增加到 8 米，初稿顺手写成了“增长 25%”。",
-    pair:[["计算基准","错用 8 米","原长 6 米",true],["实际长度增幅","25%","约 33.33%",true]],
-    decision:"Gemini 核对比较基准后指出分母应是原长 6 米。GPT 按 2 ÷ 6 重新复算后定稿。",
-    cmd:"$dualscholar GPT 主笔，请 Gemini 独立复核这条初稿，再由 GPT 复算并定稿。长度从 6 米增加到 8 米，增长 25%。只分享本题。"
+  "evidence": {
+    "task": "判断现有证据能否证明新方法优于原方法。",
+    "name": "Challenge · 交叉质询",
+    "calls": 2,
+    "goal": "弄清楚哪些条件下能说新方法更好。",
+    "dependency": "先检查不同论文的实验条件是否可比，再判断结论能否推广。",
+    "gpt": "核查对照组、样本和评价指标，寻找反例。",
+    "gem": "对照多篇文献的适用范围，找出结果不一致的地方。",
+    "choice": "双方独立判断，必要时围绕影响结论的分歧追问。",
+    "check": "说明哪些结论有直接证据，哪些仍需补做对照实验。"
   }
-];
+};
+
+let routeKey='write';
+function renderRoute(){
+  const example=routingCases[routeKey];
+  document.querySelectorAll('[data-route]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.route===routeKey)));
+  $('route-request').textContent='$dualscholar 根据这几篇参考文献，'+example.task;
+  $('route-count').textContent='首轮派发 '+example.calls+' 次';
+  for(const key of ['name','goal','dependency','gpt','gem','choice','check'])$('route-'+key).textContent=example[key];
+  document.querySelectorAll('[data-path]').forEach(g=>g.classList.toggle('lit',example.name.startsWith(g.dataset.path)));
+}
+document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{routeKey=b.dataset.route;renderRoute()});
+document.querySelectorAll('[data-trait]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-trait]').forEach(el=>el.setAttribute('aria-pressed', String(b===el)));
+  const title=document.createElement('b');
+  title.textContent=b.textContent;
+  $('trait-note').replaceChildren(title, '　'+b.dataset.note);
+});
+renderRoute();
+
+function currentHero(){
+  const host = selected.host === 'g' ? 'Gemini' : 'GPT';
+  const author = selected.author === 'g' ? 'Gemini' : 'GPT';
+  const reviewer = author === 'GPT' ? 'Gemini' : 'GPT';
+  return {
+    section:host+' 主会话 · '+author+' 主笔',
+    steps:[
+      {who:author,role:'起草方案',good:'梳理文献'},
+      {who:reviewer,role:'复核方法',good:'核对论据'},
+      {who:author,role:'定稿',good:'明确验证步骤'}
+    ],
+    edges:['送审','反馈'],
+    title:'论文研究方案怎么写？',
+    given:'从参考文献中找出尚未解决的问题，再设计能回答它的研究方法。',
+    pair:[['文献梳理','已有成果 →','研究问题',false],['方案设计','研究方法 →','验证步骤',false]],
+    decision:'区分文献已支持的结论和论文拟验证的假设。',
+    cmd:'$dualscholar '+(host === 'Gemini' && author === 'Gemini' ? '' : '请 '+author+' 主笔，')+'根据这几篇参考文献，帮我写一份论文研究方案。'
+  };
+}
 
 function fNode(theme, whoText, numText, title, good, desc){
   return '<div class="fstep '+theme+'">' +
@@ -784,12 +899,9 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         title:'后台按实际模式命名：如 Parallel · GPT · 实现核心函数 / Relay · Gemini · 提取实验参数。',
         recap:'结尾附「双模型协作纪要」：如实写清双方贡献、是否追问及采纳依据，绝不虚构共识。'
       },
-      exTitle:'同一份实验记录，换个目标会怎么分工？',
-      ex:[
-        '<strong>写周报</strong>　选 <strong>Relay · 起草后复核</strong>，先写周报，再核对原始数据、单位和误差。',
-        '<strong>判断降阻原因</strong>　选 <strong>Challenge · 交叉质询</strong>，检查工况能否对比，寻找其他解释。'
-      ],
-      cmd:'$dualscholar 把这份实验记录写成给导师的周报，核对数字和单位。'
+      exTitle:'论文研究方案',
+      ex:['主创综合文献起草研究方案，另一方检查研究依据和验证方法。'],
+      cmd:'$dualscholar 根据这几篇参考文献，帮我写一份论文研究方案。'
     };
   }
 
@@ -820,17 +932,9 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         title:'Relay · '+B+' · '+(swapped?'撰写自然连贯的实验讨论段':'编写并验证数据处理脚本'),
         recap:'纪要交代上游锁定了哪些单位与边界、下游如何保留原口径，以及主会话复核结果。'
       },
-      exTitle: swapped ? '举个例子：GPT 理清实验指标 → Gemini 写出连贯的论文讨论段' : '举个例子：Gemini 读 30 页实验报告 → GPT 写出 Python 计算脚本',
-      ex: swapped ? [
-        '<strong>常见痛点：</strong>脚本跑出了一堆耗时和内存数字，自己写进论文显得干巴巴；切窗口复制给另一个模型写，又常漏掉实验前提。',
-        '<strong>接力效果：</strong>擅长抠口径的 GPT 先把数字、单位和禁区理成清单 → 传给擅长长文行文的 Gemini 写成连贯讨论段 → GPT 复核数字没变味后完整采用原稿。'
-      ] : [
-        '<strong>常见痛点：</strong>手头有一份 30 页实验报告和几张附录表，想写脚本算误差画图，自己一页页翻着抄参数既慢又容易抄错行。',
-        '<strong>接力效果：</strong>擅长吃长资料的 Gemini 先把所有工况参数和单位挑出来 → 只把干净清单传给擅长写代码的 GPT 生成脚本 → 最后在原窗口拿到核对好的代码。'
-      ],
-      cmd: swapped
-        ? '$dualscholar GPT 整理观测，Gemini 主笔定稿，GPT 最后只核对数字和单位。旧算法用时 80 秒、峰值内存 4 GiB，新算法用时 60 秒、峰值内存 5 GiB。对同一批样本，用两句话说明变化。只分享这组数据和写作要求。'
-        : '$dualscholar Gemini 先整理观测和单位，交给 GPT 主笔定稿。工作量相同，旧版 4 核运行 120 秒，新版 8 核运行 75 秒。用两句话说明耗时和核秒数变化，结论限于该样本，不推断实际功耗。仅分享本题。'
+      exTitle:'整理报告',
+      ex:['先确认数据和单位，再把清单交给主创完成后续工作。'],
+      cmd:'$dualscholar 用 Relay 先整理报告中的实验参数和单位，再据此完成分析。'
     };
   }
 
@@ -849,7 +953,7 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
           fNode(tB, B+'（独立复核）', '第 2 步 · 只读找漏洞',
             swapped ? '跨多份源码找漏掉的极端失败路径' : '死磕里面的数字、公式分母和逻辑漏洞',
             swapped ? '发挥 Gemini 优势：跨多个文件看全局找漏项' : '发挥 GPT 优势：核对公式基准、算细账挑硬伤',
-            swapped ? '不动原代码，只列出 3 个会出错的具体位置和触发条件。' : '只挑事实、推导和漏要求硬伤，普通措辞喜好不触发返工。') +
+            swapped ? '只标出问题位置与触发条件，保留原稿。' : '只挑事实、推导和漏要求硬伤，普通措辞喜好不触发返工。') +
           fConn('只退回错误证据<br>不越权改写主稿') +
           fNode(tA, A+'（原主创）', '第 3 步 · 修订定稿',
             swapped ? '把漏洞写成最小回归测试，修复定稿' : '独立复算改对错数，保留整篇原本语气',
@@ -862,23 +966,15 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         title:'Relay · '+B+' · '+(swapped?'跨文件只读审查边界漏洞':'复核初稿公式分母与口径'),
         recap:'纪要列出复核发现的具体问题位置、主创采纳或拒绝的理由，以及最终改动。'
       },
-      exTitle: swapped ? '真实案例：DualScholar 用主创复核查出了自己代码的 3 个漏洞' : '举个例子：写完论文讨论段，想核对数字又怕文风被改花',
-      ex: swapped ? [
-        '<strong>怎么配合：</strong>GPT 写好候选版后，把 5 份只读源码交给擅长看全局的 Gemini 复核；Gemini 跨文件找出了“前置复核失败仍可能写文件”等 3 个边界漏洞。',
-        '<strong>最后效果：</strong>GPT 把这 3 个漏洞写成 4 项回归测试（修复前全败，修复后全过），代码更稳，原有架构也没乱。'
-      ] : [
-        '<strong>怎么配合：</strong>Gemini 初稿写“耗时从 120 秒降到 90 秒，下降 1/3，产量提高 25%”；擅长抠分母的 GPT 复核一眼抓出两个百分比写反了。',
-        '<strong>最后效果：</strong>GPT 只把算式证据退回来，Gemini 自己把数字改成“降 25%、提 1/3”，整段话一点拼接痕迹都没有。'
-      ],
-      cmd: swapped
-        ? '$dualscholar GPT 主笔，请 Gemini 独立复核这条初稿，再由 GPT 复算并定稿。长度从 6 米增加到 8 米，增长 25%。只分享本题。'
-        : '$dualscholar 我用 Gemini 主笔，请 GPT 独立复核，再由 Gemini 复算并定稿。只分享这句初稿。同等工作量下，耗时从 120 秒降到 90 秒，耗时下降三分之一，单位时间产量提高 25%。'
+      exTitle:'复核文献综述',
+      ex:['逐条核对引用和原文，由原主创修订。'],
+      cmd:'$dualscholar 用 Relay 写一段文献综述，写完对照原文核查引用。'
     };
   }
 
   if(modeKey === 'parallel' && parallelKind === 'split'){
     return {
-      name:'Parallel · 独立并行（方式 A：互补并行，V1.3.1 新增）',
+      name:'Parallel · 独立并行（方式 A：互补并行）',
       title:'Parallel 互补并行：定好统一接口，两边按优势同时各交一半再合拢',
       desc:'不用等一方干完另一方才能动手。主会话敲定接口和验收标准，两路各自只拿本路材料并行开工，最后合并运行实测。',
       html:
@@ -903,12 +999,9 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         title:'Parallel · GPT · 实现动压换算函数 ｜ Parallel · Gemini · 设计动压换算边界用例',
         recap:'纪要分列两路独立产物、主会话实测结果（13/13 通过）及采纳溢出拦截建议的理由，注明未追加追问。'
       },
-      exTitle:'V1.3.1 实机案例：风洞动压换算函数 calc_q(rho, v) 互补并行',
-      ex:[
-        '<strong>怎么分工：</strong>GPT 按接口实现纯标准库函数并注明有限浮点乘法可能溢出为 inf；Gemini 独立设计 6 组核心用例，并在未决项里同步指出超大有限值平方溢出的后置拦截风险。',
-        '<strong>合并效果：</strong>主会话先跑通 GPT 原实现（12/12 输入校验通过），再采纳 Gemini 提示补上 <code>isfinite</code> 结果校验，最终 13 组测试全部通过。'
-      ],
-      cmd:'$dualscholar 按统一接口实现风洞动压换算函数 calc_q(rho, v) 并独立设计 6 组边界验收用例（覆盖正常工况、驻点、非正密度、负风速、NaN 与 bool），由主会话合并实测。'
+      exTitle:'开发一个函数',
+      ex:['按同一接口分别写实现和测试，收齐后合并运行。'],
+      cmd:'$dualscholar 用 Parallel 按这个接口写代码，同时设计边界测试。'
     };
   }
 
@@ -936,15 +1029,12 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         '</div>',
       meta:{
         open:'开场交代两种独立解法分工（如解析推导 vs 数值复算），双方独立作答后再比对（预计派发 2 次）。',
-        title:'Parallel · Gemini · 公式推导平均速度 ｜ Parallel · GPT · 换算单位独立复算',
+        title:'Parallel · Gemini · 按定义推导 ｜ Parallel · GPT · 换算单位独立复算',
         recap:'纪要列出两路算法、结果偏差及主会话采纳依据；若无分歧明确写“独立作答一致，未追加追问”。'
       },
-      exTitle:'举个例子：重要工程与行程计算，用两条不同路线独立验算',
-      ex:[
-        '<strong>题目：</strong>两段各 60 千米的路，速度分别是 30 和 60 千米/小时，中间停了 30 分钟，求含停车的全程平均速度。',
-        '<strong>独立并行效果：</strong>一边按小时列定义式推导（120 ÷ 3.5 小时），另一边全部换算成分钟（210 分钟跑 120 千米）独立复算；两边收齐后答案都是约 34.29 千米/小时，彻底排除漏算停车时间的粗心错。'
-      ],
-      cmd:'$dualscholar 独立并行验算。GPT 从定义推导，Gemini 用另一种方法复算，先各自交卷。两段路各 60 千米，速度分别为 30 和 60 千米/小时，中间停 30 分钟，含停车的全程平均速度是多少？只分享题目。'
+      exTitle:'核对实验结果',
+      ex:['一方按定义推导，另一方用代码独立复算，再核对差异。'],
+      cmd:'$dualscholar 用 Parallel，分别用两种方法独立验算这组实验数据。'
     };
   }
 
@@ -977,12 +1067,9 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
       title:'Challenge · Gemini · 检查样本结构陷阱 ｜ Challenge · GPT · 逐行核算分子分母',
       recap:'纪要记录双方依据、是否触发 1 次聚焦追问，以及保留为未决项的缺失证据。'
     },
-    exTitle:'真实案例：A、B 两组合格率各涨 10 个百分点，为什么总合格率反而暴跌？',
-    ex:[
-      '<strong>原始数据：</strong>旧流程 A 组 80/100 合格（80%）、B 组 0/10 合格（0%），总体 72.73%；新流程 A 组 9/10 合格（90%）、B 组 8/80 合格（10%），总体却降到 18.89%。新流程究竟有没有提高合格率？',
-      '<strong>交叉质询结果：</strong>GPT 逐行核实分组与总体数字均无算术错误；Gemini 指出高合格率 A 组样本从 100 缩到 10、低合格率 B 组从 10 扩到 80。系统最终确认统计数字无误，并把“缺少分组机制证据，无法证明因果”如实保留为未决项。'
-    ],
-    cmd:'$dualscholar 交叉质询。旧流程 A 组 80/100 合格、B 组 0/10 合格，新流程 A 组 9/10 合格、B 组 8/80 合格。能否证明新流程提高了合格率？请双方独立复算，再核实因果推断的前提。仅分享本题。'
+    exTitle:'检验一项结论',
+    ex:['先查样本是否可比，再判断新流程是否有效。'],
+    cmd:'$dualscholar 用 Challenge 检查这组数据能否证明新流程有效。'
   };
 }
 
@@ -991,9 +1078,9 @@ const INSTALL_CMDS = {
   npx: "npx skills add seven05723/dualscholar"
 };
 
-const BRIEF_TEXT = "在 Orca 的 GPT 或 Gemini 对话中发起双向协作，充分发挥两个模型各自优势实现互补。支持 Auto 自动判断、Relay 接力复核、Parallel 互补并行与独立验算、Challenge 交叉质询，开源地址 https://github.com/seven05723/dualscholar 。";
+const BRIEF_TEXT = "DualScholar V1.4.0 让 GPT 和 Gemini 在 Orca 里按任务分工。输入 $dualscholar 加任务，Auto 会按目标、依赖和预算选择接力、并行或质询。试试论文研究方案的三种分工 https://seven05723.github.io/dualscholar/#routing";
 
-const POST_TEXT = "我给 GPT 和 Gemini 做了一个可以在同一个对话里双向互补的开源 Skill，叫 DualScholar（V1.4.0）。\n\n读几十页长文档、看跨文件全局与自然成文想用 Gemini，写精确代码和死磕公式分母想用 GPT——现在留在你习惯的 Orca 对话里输入一句 `$dualscholar`，就能把两边优势接起来：\n- Auto 自动判断：显式调用默认必协作，按交付目标与依赖自动选路；\n- Relay 接力复核：前半段提炼长资料、后半段写代码，或一方只读挑错交还原主创定稿；\n- Parallel 互补并行 / 独立验算：既能按统一接口一边写核心实现、一边独立设计边界测试再合并实测，也能背靠背双解法验算；\n- Challenge 交叉质询：专门查隐藏前提与反例，数据不够就实话实说“还证明不了”。\n\n一行命令即可安装：curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash";
+const POST_TEXT = "我给 GPT 和 Gemini 做了一个可以在同一个对话里双向互补的开源 Skill，叫 DualScholar（V1.4.0）。\n\n读几十页长文档、看跨文件全局与自然成文想用 Gemini，写精确代码和死磕公式分母想用 GPT——现在留在你习惯的 Orca 对话里输入一句 `$dualscholar`，就能把两边优势接起来：\n- Auto 智能语义路由：基于相同文献，写方案先起草再复核，比较两套方案则独立提案。\n- Relay 接力复核：前半段提炼长资料、后半段写代码，或一方只读挑错交还原主创定稿；\n- Parallel 互补并行 / 独立验算：既能按统一接口一边写核心实现、一边独立设计边界测试再合并实测，也能背靠背双解法验算；\n- Challenge 交叉质询：专门查隐藏前提与反例，数据不够就实话实说“还证明不了”。\n\n一行命令即可安装：curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash";
 
 function stripTags(html){
   return html.replace(/<br\s*\/?>/gi,'，').replace(/<[^>]+>/g,'');
@@ -1027,6 +1114,12 @@ function buildMarkdown(){
     '',
     '一键安装：`curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash`',
     '',
+    '## V1.4.0 智能语义路由',
+    '',
+    '主会话理解目标，Python 控制器按依赖、角色能力和预算安排协作，最后对照证据验收。12 维模型能力档案采用经验偏好，尚无实测评分。',
+    '',
+    '同一批文献，写论文方案用接力复核，比较方案用独立提案，检验论据用交叉质询。',
+    '',
     '## Gemini 和 GPT 各有什么优势？',
     '',
     '### Gemini 的优势（长资料阅读 · 全局视野 · 自然成文）',
@@ -1047,22 +1140,10 @@ function buildMarkdown(){
     '',
     modeMd,
     '',
-    '## 开发实录：我们用 DualScholar 审查了它自己的代码',
-    '',
-    '开发 V1.1 时，GPT 完成候选实现，擅长跨文件看全局的 Gemini 只读审查了 5 份源码副本，找出 3 个边界漏洞；GPT 随后将它们写成 4 项回归测试，修复前全部失败，修复后全部通过：',
-    '',
-    '1. **前一步必选复核失败时的文件保护**：写入前核对所有必选阶段，缺失时只保留阶段草稿，原文件保持不变。',
-    '2. **派发编号冲突恢复**：冲突编号单独留作核查，查明真实任务号和派发号后可按实际运行记录补登。',
-    '3. **撤回未发出的预览**：撤回追问或修订预览后恢复原主创与首轮有效成果，不白扣派发次数。',
-    '',
-    '```sh',
-    "python3 -B -m unittest discover -s tests -p 'test_v11.py' -k test_review_ -q",
-    '```',
-    '',
     '## 使用条件与实测范围',
     '',
     '- **运行环境**：macOS 版 Orca，需本机可用的 Codex (GPT)、Antigravity (Gemini) 与 Python 3.9+（仅用标准库）。',
-    '- **验收覆盖**：V1.3.1 完成双向实机派发验收，后续补丁另见仓库测试说明。',
+    '- **验收覆盖**：V1.4.0 已通过 193 项离线测试，新版双向实机验收待完成。',
     '- **边界说明**：只交接获准的简报与指定文件只读副本，完整聊天留在原主会话；默认每项任务最多派发 6 次工作助手。权限约束依赖任务协议，不提供操作系统级沙箱。'
   ].join('\n') + '\n';
 }
@@ -1075,7 +1156,7 @@ let installKind = "curl";
 let roleSwapped = false;
 
 const personCode = s => s === "GPT" ? "p" : "g";
-const currentHero = () => HERO_CASES.find(c => c.key === selected.host + selected.author);
+
 function cmdHtml(s){ return '<code>$dualscholar</code> ' + s.slice('$dualscholar'.length).trim(); }
 
 function renderHero(){
@@ -1122,7 +1203,7 @@ function renderFlow(announce){
   $('fDesc').textContent = f.desc;
   $('fCanvas').innerHTML = f.html;
   $('fMeta').innerHTML =
-    '<div class="fmeta-card"><b>① 开场分工（V1.3.1）</b>' + f.meta.open + '</div>' +
+    '<div class="fmeta-card"><b>① 开场分工</b>' + f.meta.open + '</div>' +
     '<div class="fmeta-card"><b>② 后台任务标题</b><code>' + f.meta.title + '</code></div>' +
     '<div class="fmeta-card"><b>③ 双模型协作纪要</b>' + f.meta.recap + '</div>';
   $('fExTitle').textContent = f.exTitle;
@@ -1159,12 +1240,12 @@ function toast(text){
 
 async function copyItem(which){
   const map = {
+    route: $('route-request').textContent,
     cmd: currentHero().cmd,
     modecmd: buildFlow(activeFlow, relayKind, parallelKind, roleSwapped).cmd,
     install: INSTALL_CMDS[installKind],
     brief: BRIEF_TEXT,
     post: POST_TEXT,
-    reg: $('regcmd').textContent
   };
   const value = map[which];
   let ok = false;
@@ -1182,7 +1263,7 @@ async function copyItem(which){
     prev?.focus({preventScroll:true});
   }
   if(ok){
-    const tips = {brief:'已复制项目简介', post:'已复制分享文案', reg:'已复制本地回归测试命令', install:'已复制一键安装命令'};
+    const tips = {brief:'已复制项目简介', post:'已复制分享文案', install:'已复制一键安装命令'};
     toast(tips[which] || '已复制指令，可粘贴到 Orca 主会话');
   }else{
     window.prompt('请选中文本并复制', value);
