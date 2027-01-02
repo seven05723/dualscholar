@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -72,10 +73,22 @@ def deliver(root, state, target, source, confirm, replace=False):
             and src.is_relative_to(base) and src.stat().st_nlink == 1, "须使用工作区内已验收的独立成品。")
     require(current(p, base) == item["before"], "正式文件已有其他修改。停止合入，保留原样。")
     wanted = digest(src)
-    if not confirm:
-        return {"target": target, "sha256": wanted, "existing": item["before"] is not None,
+    approved = state.get("approved", {})
+    reviewed = approved.get("reviewed_sha256") or next(
+        (stage["reviewed_sha256"] for stage in reversed(state.get("history", []))
+         if stage.get("reviewed_sha256")), None)
+    if reviewed and wanted != reviewed:
+        key = "candidate:" + wanted
+        require(key in approved.get("verification", {}),
+                f"成品与送审版本不同，需核对改动并在 verification 中登记 {key}。")
+    # A content digest alone cannot bind an acceptance decision to a run and target.
+    binding = [str(root), state["spent"], len(state.get("history", [])), str(src), wanted,
+               target, item["before"], state.get("approved")]
+    token = hashlib.sha256(json.dumps(binding, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if confirm is None:
+        return {"target": target, "sha256": wanted, "confirm": token, "existing": item["before"] is not None,
                 "authorizes": "仅协调者核准版本可写，写后须在最终目录复验"}
-    require(confirm == wanted, "预览后待交付文件已变化。")
+    require(confirm == token, "交付确认码与当前文件、路径或验收依据不符，请重新预览。")
     idx = list(state["delivery"]).index(target)
     if item["before"] is not None:
         require(replace, "已有文件需明确授权并指定 --replace。")

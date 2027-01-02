@@ -71,14 +71,14 @@ python3 -B "$tool" defaults clear --for gpt
 
 ## 只预览和继续
 
-简报具备执行条件后，可用下列两条命令分两次操作。只预览时仅执行第一条，它会读获准文件并计算摘要，不建任务，不派发。列明分工、交接范围、planned_by_family、planned_calls 和 max_calls（当前方案含可选步骤的估算）。缺材料时只用 advise 提供有条件的建议。
+简报具备执行条件后，可用下列两条命令分两次操作。只预览时仅执行第一条，它会读获准文件并计算摘要，不建任务，不派发。列明分工、交接范围和 planned_by_family。`materials` 列出本阶段核对版本的文件，`shared_materials` 按助手列出实际交接的文件。单方任务的交接清单为空。planned_calls 是当前方案的预计派发次数，planned_max_calls 含模板建议的可选步骤，max_calls 还计入规则允许的聚焦追问和主创修订。一次必要合并只计一次。后续另行增加阶段需重新估算，所有阶段共享总次数和分侧预算。缺材料时只用 advise 提供有条件的建议。
 
 ```bash
 python3 -B "$tool" prepare --brief "$brief" --work "$work" --preview-only
 python3 -B "$tool" prepare --brief "$brief" --work "$work" --preview-id "$preview_id"
 ```
 
-用户决定继续后才用原简报与第一条返回的 preview_id 执行第二条。预览号绑定窗口、材料、目标、选型、预算及权限。条件改变时说明差异，重新预览。成功后已有 run，不重复 prepare。预览不验证账户额度，实际派发仍需预检。
+用户决定继续后才用原简报与第一条返回的 preview_id 执行第二条。预览号绑定控制器版本、窗口、材料、目标、选型、预算及权限。升级前尚未建档的预览须重新生成。条件改变时说明差异，重新预览。成功后已有 run，不重复 prepare。预览不验证账户额度，实际派发仍需预检。
 
 ## 单稿起草后复核
 
@@ -113,7 +113,7 @@ job 是任务内编号如 1-gpt。只登记任务、派发编号匹配的原生 
 
 ## 阶段和交付
 
-按 [核验说明](verification.md) 填结果，执行 `finish "$run" --result "$result"`。如果还需要正常换阶段或一次补救，当前阶段改用 `finish "$run" --stage --result "$result"`。其次用 `advance "$run" --brief "$next_brief" --reason "$why"`。常规交接须使用新阶段名。上阶段须完整成功，或已收齐双方有效回报且仅有结构化 unresolved 待核项。未决项保留到最终核验。确认失败或需更换实际分工时加 --reassign，整项任务最多一次。只带入已核实且允许共享的信息，所有阶段切换（含常规交接与重分工）均强制继承 `locked_lead` 主创锁定、任务级 `ceiling` 材料/文件/工具授权上限和任务总预算，前序未解决的 `unresolved` 核验项未在后续阶段补证前不会标记为 `complete`。状态未知先恢复原任务。若登记阶段后决定不再继续，执行 `seal "$run"` 保存现有结果。常规阶段名不能复用。计划外重分工还不能扩大上一阶段的文件和工具范围或丢弃已指定的模型和档位。
+按 [核验说明](verification.md) 填结果，执行 `finish "$run" --result "$result"`。如果还需要正常换阶段或一次补救，当前阶段改用 `finish "$run" --stage --result "$result"`。其次用 `advance "$run" --brief "$next_brief" --reason "$why"`。常规交接须使用新阶段名。上阶段须完整成功，或已收齐有效协作回报且仅有结构化 unresolved 待核项。获准单方处理的阶段若只缺结构化证据，可继续在本地补证，不得借此派发。单方阶段若仅缺结构化核验记录，可在新的单方阶段补证，不消耗重分工次数，也不计作双模型协作。阶段回执的 `outcome` 和 `pending_checks` 汇总历史缺口，`stage_outcome` 只说明本阶段结果。补证按[核验说明](verification.md#跨阶段补证)指定原阶段。确认失败或需更换实际分工时加 --reassign，整项任务最多一次。只带入已核实且允许共享的信息，所有阶段切换（含常规交接与重分工）均强制继承 `locked_lead` 主创锁定、任务级 `ceiling` 材料/文件/工具授权上限和任务总预算，前序未解决的 `unresolved` 核验项未在后续阶段补证前不会标记为 `complete`。状态未知先恢复原任务。切换前须保持同名核验项的验证方式不变。若登记阶段后决定不再继续，执行 `seal "$run"` 保存现有结果。常规阶段名不能复用。计划外重分工还不能扩大上一阶段的文件和工具范围或丢弃已指定的模型和档位。
 
 已在预检拦下或因预算到期不能发送的 prepared 批次，可用 `cancel "$run" --reason "$why"` 撤回。未发出的必需初始任务按失败处理。未发送的可选追问、修订预览仅保留在 withdrawn 中，恢复原主创，不计消耗。撤回不会消除事实缺口，仍须把未解决的问题写进 open。随后按实际完成范围 finish。cancel 不向 Orca 发送任何操作，不可用于 sending、waiting 或 unknown。明确失败后仍可交付本地主会话已有的成果，注明未获复核。锁定的主创无法交稿时填 undecided 并给出 open。只在确认任务结束后清理本任务临时副本，保留需要的成果和备份。
 

@@ -134,7 +134,7 @@ class Lifecycle(unittest.TestCase):
         self.call(*args,body=core,code=2)
         self.assertFalse(Path(target).exists())
         src.write_text("三组数据")
-        digest=self.call(*args,body=core)["sha256"]
+        digest=self.call(*args,body=core)["confirm"]
         self.call(*args,"--confirm",digest,body=core)
         self.assertEqual(Path(target).read_text(),src.read_text())
         core["delivery_checks"]={target:dict(method="open",passed=True,evidence="重读一致")}
@@ -154,7 +154,9 @@ class Lifecycle(unittest.TestCase):
                   reviewed_sha256=bound["draft_sha256"],
                   verification={key:{"method":"source","evidence":"重读修订稿及原记录，均为三组"}})
         args=("deliver",self.run_dir,"--target",target,"--input",str(src),"--result","-")
-        self.call(*args,"--confirm",key.split(":")[1],body=core)
+        preview=self.call(*args,body=core)
+        self.assertEqual(preview["sha256"],key.split(":")[1])
+        self.call(*args,"--confirm",preview["confirm"],body=core)
         self.assertEqual(Path(target).read_bytes(),src.read_bytes())
 
     def test_old_state_recovery(self):

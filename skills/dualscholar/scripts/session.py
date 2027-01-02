@@ -12,6 +12,7 @@ import shutil
 import tempfile
 from contextlib import contextmanager
 
+import adaptive
 import division
 import drafts
 from abilities import assign_parts
@@ -23,11 +24,10 @@ import progress
 import minutes
 import selection
 from identity import window_choice
-from workflow import (AGENTS, VERSION, V13, V12_PLUS, check_close, family, incomplete_required_stage, plan, require,
+from workflow import (AGENTS, AUTHOR_ROLES, PUBLIC, max_calls, VERSION, V14, V13, V12_PLUS, check_close, family, incomplete_required_stage, plan, require,
                       same_choice, spec, text, unstructured_history_gaps, valid_token)
 
 DONE = ("succeeded", "failed")
-AUTHOR_ROLES = ("author", "alternative", "deduce", "test", "position", "part", "merge")
 
 
 def save(root, state):
@@ -99,14 +99,51 @@ def snapshot(jobdir, paths, expected=None):
     return copies, hashes
 
 
-def check_artifact(brief, sources, prior=None):
-    if brief["need"] != "review":
+def review_versions(state):
+    versions = {stage.get(key) for stage in state.get("history", [])
+                for key in ("review_binding", "reviewed_sha256")}
+    versions.add(adaptive.review_binding(state))
+    return versions - {None}
+
+
+def check_blind_inputs(versions, values, hashes=()):
+    if not versions:
         return
-    ref = brief.get("signals", {}).get("artifact_ref", "")
+    shared = set(hashes)
+    for value in values:
+        shared.update(hashlib.sha256(s.encode()).hexdigest() for s in (value, value.strip()))
+    require(not versions.intersection(shared), "待审稿不能同时作为独立判断材料或追问内容。")
+
+
+def blind_fields(data):
+    values = [data["goal"]]
+    for key in PUBLIC[1:]:
+        values.extend(data.get(key, []))
+    return values
+
+
+def check_artifact(brief, sources, hashes, prior=None, versions=()):
+    need = brief["need"]
+    signals = brief.get("signals", {})
+    blind = need in division.INDEPENDENT_GOALS
+    local = need == "none" and "review" in division.objectives(signals)
+    if not blind and not local and need != "review":
+        return
+    ref = signals.get("artifact_ref", "")
     require(isinstance(ref, str), "待审版本引用须为字符串。")
     if ref.startswith("file:"):
         path = Path(sources[int(ref[5:])-1])
         require(path.stat().st_size > 0, "原稿为空，不能派发复核。")
+    if blind:
+        withheld = division.local_draft_index(brief)
+        protected = set(versions)
+        if withheld is not None:
+            protected.add(hashes[withheld])
+        elif brief.get("packet"):
+            protected.add(hashlib.sha256(brief["packet"].encode()).hexdigest())
+        values = blind_fields(brief)
+        values.extend(division.validate_display(signals).get("titles", {}).values())
+        check_blind_inputs(protected, values, (v for i, v in enumerate(hashes) if i != withheld))
     if ref.startswith("stage:"):
         key = ref[6:]
         require(prior and key in prior.get("artifacts", {}), "缺少登记过的前序成果。")
@@ -119,7 +156,7 @@ def usage(state):
     used = permissions.counts(j["who"] for j in jobs
                               if j["status"] != "prepared" and j.get("sent") is not False)
     if sum(used.values()) != state["spent"]:
-        require(not state["budget"].get("by_family") and state.get("policy_version") != VERSION,
+        require(not state["budget"].get("by_family") and state.get("policy_version") not in V14,
                 "派发次数与历史记录不一致，请核实原任务。")
         return None  # A legacy run may lack individual jobs for earlier stages.
     return used
@@ -142,8 +179,6 @@ def start_stage(root, state):
         return
     reserve_batch(state, p["jobs"])
     if p.get("awaiting_draft"):
-        if "file_hashes" not in state:
-            state["file_hashes"] = [digest(Path(f)) for f in state["sources"]]
         permissions.constrain_sources(state)
         drafts.start(root, state)
     else:
@@ -200,26 +235,42 @@ def add_batch(root, state, assignments, parent=None, note=None):
     state.update(batch=index, confirm=secrets.token_hex(8))
 
 
+def resolve_roles(brief, owner, snapshot=None, *, legacy=False):
+    from workflow import validate_models
+    signals = brief.get("signals")
+    candidates = None
+    if not legacy and isinstance(signals, dict) and signals.get("role_needs"):
+        validate_models(brief.get("models", {}), brief.get("efforts", {}))
+        candidates = selection.choices(brief, AGENTS, owner, snapshot=snapshot)
+    return assign_parts(brief, candidates), candidates
+
+
+def selections_for(brief, jobs, candidates, owner, **options):
+    if candidates is not None:
+        return {who:dict(candidates[who]) for who in jobs}
+    return selection.choices(brief, jobs, owner, **options)
+
+
 def prepare(brief, work, owner=None, *, snapshot=None, preview_only=False, preview_id=None):
-    brief = assign_parts(permissions.expand(brief))
-    p = plan(brief)
+    brief, candidates = resolve_roles(permissions.expand(brief), owner, snapshot)
+    p = plan(brief, candidates=candidates)
     if not p["blocked"] and (preview_only or preview_id is not None
                              or brief.get("signals", {}).get("complexity") == "multi_stage"):
         from advisor import advise
-        estimate = advise(dict(brief, host=p["host"]))
+        estimate = advise(dict(brief, host=p["host"]), candidates=candidates)
         require(not estimate["infeasible_reason"], estimate["infeasible_reason"])
         p["planned_calls"] = estimate["estimated_calls"]
         p["planned_by_family"] = estimate["estimated_by_family"]
+        p["planned_max_calls"] = estimate["planned_max_calls"]
         p["max_calls"] = estimate["max_calls"]
     brief = dict(brief, need=p["need"])
-    all_sources = file_sources(brief)
-    check_artifact(brief, all_sources)
-    ceiling = permissions.derive_ceiling(brief, all_sources, file_sources)
-    permissions.check_ceiling(ceiling, brief, all_sources, p)
-    sources = all_sources if p["jobs"] else []
-    target = Path(work).resolve()
-    selections = selection.choices(brief, p["jobs"], owner, snapshot=snapshot)
+    sources = file_sources(brief)
+    ceiling = permissions.derive_ceiling(brief, sources, file_sources)
+    permissions.check_ceiling(ceiling, brief, sources, p)
     hashes = [digest(Path(name)) for name in sources]
+    check_artifact(brief, sources, hashes)
+    target = Path(work).resolve()
+    selections = selections_for(brief, p["jobs"], candidates, owner, snapshot=snapshot)
     targets = delivery.reserve(brief, target, Path.cwd().resolve(), ceiling["files"])
     if preview_only or preview_id is not None:
         window = window_choice(owner, p["host"], snapshot) if owner else None
@@ -228,7 +279,9 @@ def prepare(brief, work, owner=None, *, snapshot=None, preview_only=False, previ
         key = hashlib.sha256(json.dumps(snapshot_data, sort_keys=True).encode()).hexdigest()
         if preview_only:
             return {**p, "preview_id":key, "dispatches":0, "selections":selections,
-                    "materials":sources, "budget":permissions.limits(brief), "window":window}
+                    "materials":sources, "budget":permissions.limits(brief), "window":window,
+                    "shared_materials":{w:[sources[i] for i in permissions.source_indices(brief, w)]
+                                        for w in p["jobs"]}}
         require(preview_id == key, "预览后输入、权限、版本、窗口或选型改变，请重新预览。")
     target.mkdir(mode=0o700, parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(prefix="ds-", dir=target))
@@ -255,7 +308,7 @@ def summary(root, state, preview=False):
               "stage": state["brief"].get("stage"), "prior_stages": len(state.get("history", [])),
               "need": state["plan"]["need"], "jobs": [], "notice": progress.notice(state)}
     result["used_by_family"] = usage(state)
-    for key in ("estimated_by_family", "ability_hints", "awaiting_draft"):
+    for key in ("estimated_by_family", "ability_hints", "awaiting_draft", "depth", "objectives", "objective_checks", "decision", "validation", "max_calls"):
         result[key] = state["plan"].get(key)
     if state.get("draft"):
         result["draft_path"] = state["draft"]["path"]
@@ -271,7 +324,8 @@ def summary(root, state, preview=False):
     if state.get("history"):
         last = state["history"][-1]
         result["transition"] = {"reason":last.get("reason"), "retained":last.get("retained", []),
-                                "additional_calls":state["plan"].get("estimated_calls")}
+                                "additional_calls":state["plan"].get("estimated_calls"),
+                                "pending_checks":adaptive.pending_checks(state)}
     result["closing_line"] = "待起草，未送审。" if result["awaiting_draft"] else progress.closing_line(state)
     if state.get("final"):
         result["receipt"] = state["final"]
@@ -326,6 +380,8 @@ def dispatch(root, state, confirm):
             "未获得当前批次确认或已经派发。禁止重发。")
     require(str(Path.cwd().resolve()) == state["cwd"], "工作目录已改变。回到创建任务时的工作区再派发。")
     require(state["brief"]["share"] in ("brief", "files"), "没有跨模型授权。")
+    blind = state["plan"]["need"] in division.INDEPENDENT_GOALS
+    protected = review_versions(state) if blind else set()
     for job in jobs:
         folder = root / job["id"]
         require(not folder.is_symlink() and (root / job["id"]).resolve().parent == root,
@@ -335,8 +391,24 @@ def dispatch(root, state, confirm):
         paths = [Path(c) for c in job["copies"]]
         require(all(c.parent == folder and not c.is_symlink() for c in paths)
                 and [digest(c) for c in paths] == job.get("copy_hashes", state["file_hashes"]), "材料副本在预览后发生变化。")
+        if protected:
+            # Resumed previews may predate the current checks. Inspect the actual outbound payload.
+            _, marker, payload = packet.read_text(encoding="utf-8").rpartition("\n{")
+            require(marker, "无法核实原有独立任务简报，请重新预览。")
+            data = json.loads("{" + payload)
+            values = blind_fields(data) + [data.get("question_or_changes", ""), job.get("title_task") or ""]
+            check_blind_inputs(protected, values, job.get("copy_hashes", state["file_hashes"]))
     snapshot = {}
     verify_host(state, snapshot=snapshot)
+    # Relay may rank the local author without creating a same-family worker.
+    p = state["plan"]
+    local = p.get("decision", {}).get("candidates", {}).get(p["host"], {})
+    if (p["route"] == "relay" and local.get("selection_source") == "window"
+            and any(not j.get("parent") for j in jobs)):
+        current = window_choice(state["owner"], p["host"], snapshot)
+        require(current and current.get("model") == local["requested_model"]
+                and same_choice("effort", current.get("effort"), local["requested_effort"]),
+                "参与分工的主窗口型号或档位已改变，请重新预览。")
     for job in jobs:
         if job.get("parent") or job.get("selection_source") not in ("window", "window_unknown"):
             continue
@@ -346,11 +418,8 @@ def dispatch(root, state, confirm):
                 "主窗口型号或档位未知或已改变，整批未启动。请核实后重新准备或明确指定同侧助手。")
     if "minutes" in state["budget"]:
         require(time.time() < state["started"] + state["budget"]["minutes"] * 60, "已到时间上限，禁止新派发。")
-    if state["sources"]:
-        require([digest(Path(p)) for p in state["sources"] if not Path(p).is_symlink()]
-                == state["file_hashes"], "原始材料已改变，请核实后重新准备。")
     reserve_batch(state, {j["who"]:j["role"] for j in jobs})
-    drafts.verify(state)
+    adaptive.verify_inputs(state)
     orca_transport.preflight(jobs)
     state["spent"] += len(jobs)
     for job in jobs:
@@ -509,7 +578,7 @@ def cancel(root, state, reason):
     return summary(root, state)
 
 
-def follow(root, state, who, role, note, issue=None):
+def check_follow(state, who, role, note, issue=None):
     jobs = state["jobs"]
     require(not state.get("final") and not state.get("interim") and jobs
             and not any("written" in v for v in state.get("delivery", {}).values())
@@ -517,6 +586,8 @@ def follow(root, state, who, role, note, issue=None):
             "需先收齐首轮回报，本地任务或已关闭的任务不可追问。")
     require(all(j["status"] == "succeeded" for j in jobs), "存在失败回报，保留缺口，勿自动启动更多任务。")
     require(role in ("focus", "revise", "merge") and text(note), "提供关键分歧或有依据的修订意见。")
+    if state["plan"]["need"] in division.INDEPENDENT_GOALS:
+        check_blind_inputs(review_versions(state), [note])
     require(state["plan"]["route"] != "solo" or role == "revise",
             "单方主创只接受一次必要的修订，不追加双边质询。")
     require(not any(j["role"] == role or j["role"] == "revise" for j in jobs)
@@ -539,8 +610,14 @@ def follow(root, state, who, role, note, issue=None):
                 "仅有事实、推导、测试或明确要求方面的实质问题可发起修订，请用 --issue 说明。")
         require(target[0]["role"] in AUTHOR_ROLES and state["plan"]["lead"] in ("open", who),
                 "审查者或材料整理者不能接管定稿。")
-    drafts.verify(state)
-    add_batch(root, state, {who: role}, parent=target[-1]["dispatchId"], note=note)
+    adaptive.verify_inputs(state)
+    reserve_batch(state, {who:role})
+    return target[-1]["dispatchId"]
+
+
+def follow(root, state, who, role, note, issue=None):
+    parent = check_follow(state, who, role, note, issue)
+    add_batch(root, state, {who: role}, parent=parent, note=note)
     if role == "revise":
         state["jobs"][-1]["prior_lead"] = state["plan"]["lead"]
         state["plan"]["lead"] = who
@@ -554,27 +631,11 @@ def previous_ids(state):
 
 
 def overall(state, result):
-    unresolved = {}
-    for item in state.get("history", []):
-        for claim, entry in item.get("verification", {}).items():
-            if entry.get("method") == "unresolved":
-                unresolved[claim] = entry["evidence"]
-            elif entry.get("method") in ("source", "test", "calculation"):
-                if claim in unresolved and not item.get("decisions"):
-                    continue  # Old snapshots without a resolution basis cannot clear a claim.
-                unresolved.pop(claim, None)
-    cleared_prior = []
-    for claim, entry in result.get("verification", {}).items():
-        if entry.get("method") in ("source", "test", "calculation"):
-            if claim in unresolved:
-                cleared_prior.append(claim)
-            unresolved.pop(claim, None)
-        elif entry.get("method") == "unresolved":
-            unresolved.pop(claim, None)
-    if cleared_prior:
-        require(result.get("decisions"), "消解前序阶段的未决核验项须在 decisions 记录补证依据与适用范围。")
-    for claim, evidence in unresolved.items():
-        note = f"{claim} — {evidence}"
+    result["pending_checks"] = adaptive.pending_checks(state, result)
+    for gap in result["pending_checks"]:
+        if gap["stage"] > len(state.get("history", [])):
+            continue  # check_close already reports this stage's unresolved items.
+        note = f'第 {gap["stage"]} 阶段 · {gap["claim"]} — {gap["evidence"]}'
         if note not in result["open"]:
             result["open"].append(note)
         if result["outcome"] == "complete":
@@ -606,8 +667,11 @@ def seal(root, state):
     require(state.get("interim") and not state.get("final"), "只有已登记的阶段可直接结束。")
     require(not state.get("unverified_legacy_history"),
             "旧版跨阶段状态缺少初始授权上限与主创锁记录，请检查历史记录。")
-    drafts.verify(state)
+    adaptive.verify_inputs(state)
     result = state.pop("interim")
+    if "stage_outcome" in result:
+        result["outcome"] = result.pop("stage_outcome")
+        result["open"] = result.pop("stage_open")
     locked = state.get("locked_lead") or (state["brief"].get("lead") if state["brief"].get("locked_lead") else None)
     if locked:
         require(result.get("author") in (locked, "undecided"), "不可替换用户锁定的主创。")
@@ -624,9 +688,11 @@ def finish(root, state, report, interim=False):
     require(isinstance(report, dict), "需要结构化交付依据。")
     core = {k: v for k, v in report.items() if k != "delivery_checks"}
     require("approved" not in state or core == state["approved"], "交付依据与写入前核准记录不符。")
+    adaptive.verify_inputs(state)
     result = check_close(state, core)
     result["artifacts"] = {j["id"]:j["report_digest"] for j in state["jobs"]
                            if j.get("report_digest") and j["id"] in result["models"]}
+    result["generated_hashes"] = sorted({j["report_digest"] for j in state["jobs"] if j.get("report_digest")})
     result["outputs"] = [{"job":j["id"], "output":j["output"], "status":j["status"]}
                          for j in state["jobs"] if j.get("output")]
     signals = state["brief"].get("signals", {})
@@ -634,10 +700,10 @@ def finish(root, state, report, interim=False):
         result["outputs"].extend({"job":j["id"], "output":signals["upstream"], "status":j["status"]}
                                  for j in state["jobs"] if j["role"] == "evidence")
     if interim:
-        # Validate any resolution even when the next stage omits this claim.
-        overall(state, dict(result, open=list(result["open"])))
-    else:
-        overall(state, result)
+        # Normal transitions depend on this stage alone. The receipt shows all outstanding work.
+        result["stage_outcome"] = result["outcome"]
+        result["stage_open"] = list(result["open"])
+    overall(state, result)
     if (state.get("delivery") and result["outcome"] != "complete"
             and not any("written" in v for v in state["delivery"].values())
             and not report.get("delivery_checks")):
@@ -656,6 +722,7 @@ def finish(root, state, report, interim=False):
     if interim:
         require(not state.get("delivery"), "正式写入只在最终阶段进行。")
         result["minutes"] = minutes.render(state, result)
+        result["review_key"] = adaptive.review_key(state, result)
         state["interim"] = result
     else:
         finalize(state, result)
@@ -663,15 +730,15 @@ def finish(root, state, report, interim=False):
     return summary(root, state)
 
 
-def advance(root, state, brief, reason, reassign=False):
+def advance(root, state, brief, reason, reassign=False, *, preview=False):
     """Same owner, ledger and time budget. A stage sees only a fresh public allowlist."""
     require(not state.get("unverified_legacy_history"),
             "旧版跨阶段状态缺少初始授权上限与主创锁记录，不可继续推进阶段。")
-    drafts.verify(state)
+    bindings = adaptive.verify_inputs(state)
     prior = state.get("interim")
     require(prior and not state.get("final") and text(reason), "请先 finish --stage，再说明阶段交接理由。")
     require(isinstance(brief, dict) and text(brief.get("stage")), "请指明新阶段名称。")
-    brief = assign_parts(permissions.expand(brief))
+    brief = permissions.expand(brief)
     require("ceiling" not in brief, "任务级授权上限只能在 prepare 时设定，阶段切换不能修改。")
     old = state["brief"]
     host = state["plan"]["host"]
@@ -683,30 +750,42 @@ def advance(root, state, brief, reason, reassign=False):
                 "已锁定主创，后续阶段须保持同一 lead 且维持 locked_lead。")
     policy = state.get("policy_version", state["version"])
     legacy = policy not in V12_PLUS
+    solo_supplement = False
     if reassign:
         require(not any(item["reassign"] for item in state["history"]), "已用完一次计划外重分工。")
         require(not legacy or not state["plan"]["required"] or (brief.get("mode", "auto") != "auto"
                                                 or brief.get("both")), "不能自动取消明确要求的协作。")
     else:
         known = {old.get("stage", "起始阶段")} | {s["stage"] for s in state["history"]}
-        structured = (not legacy and prior["outcome"] == "open" and prior.get("collab_complete")
-                      and prior.get("free_open") == [] and prior.get("open") and
+        outcome = prior.get("stage_outcome", prior["outcome"])
+        gaps = prior.get("stage_open", prior["open"])
+        previous = state["plan"]
+        solo_supplement = (outcome == "open" and previous["need"] == "none" and not state["jobs"]
+                           and not previous["required"] and not previous["blocked"]
+                           and not previous.get("cancelled"))
+        structured = (not legacy and outcome == "open" and (prior.get("collab_complete") or solo_supplement)
+                      and prior.get("free_open") == [] and gaps and
                       all(any(v["method"] == "unresolved" and gap == k + " — " + v["evidence"]
-                              for k, v in prior["verification"].items()) for gap in prior["open"]))
-        require((prior["outcome"] == "complete" or structured) and brief["stage"] not in known,
+                              for k, v in prior["verification"].items()) for gap in gaps))
+        require((outcome == "complete" or structured) and brief["stage"] not in known,
                 "常规交接要求前一阶段完整完成，且使用新阶段名称。")
     brief = dict(brief, host=host, budget=state["budget"])
     reviewed = any(item.get("collab_complete") and any(
         w["status"] == "succeeded" for w in item.get("partner_work", []))
         for item in state["history"] + [prior])
-    fresh = plan(brief, legacy=legacy, v12=policy == "1.2.0", reviewed=reviewed and not reassign)
+    brief, candidates = resolve_roles(brief, state.get("owner"), legacy=legacy)
+    fresh = plan(brief, candidates=candidates, legacy=legacy, v12=policy == "1.2.0", reviewed=reviewed and not reassign)
+    if solo_supplement:
+        require(fresh["need"] == "none", "单方未决项仅可在本地补证，不能借补证发起协作。")
+    adaptive.validation_rules([*state["history"], state["plan"], fresh])
     if not legacy and reassign and state["plan"]["required"]:
         require(fresh["required"] and fresh["jobs"], "不能取消必需协作。")
     brief["need"] = fresh["need"]
     stage_sources = file_sources(brief)
     permissions.check_ceiling(state["ceiling"], brief, stage_sources, fresh)
+    stage_hashes = [digest(Path(f)) for f in stage_sources]
     if policy in V13:
-        check_artifact(brief, stage_sources, prior)
+        check_artifact(brief, stage_sources, stage_hashes, prior, review_versions(state))
         completed = [o["output"] for stage in state["history"] + [prior]
                      for o in stage.get("outputs", []) if o["status"] == "succeeded"]
         requested = [v["output"] for v in brief.get("signals", {}).get("parts", {}).values()]
@@ -719,6 +798,23 @@ def advance(root, state, brief, reason, reassign=False):
         require((fresh["route"], fresh["lead"], fresh["jobs"]) !=
                 (state["plan"]["route"], state["plan"]["lead"], state["plan"]["jobs"]),
                 "请调整实际分工，不能借此重发同一任务。")
+    if fresh["jobs"]:
+        require(state["spent"] + fresh["estimated_calls"] <= state["budget"]["jobs"],
+                "剩余预算不足以完成下一阶段。")
+        used = usage(state)
+        permissions.check_budget(state["budget"], fresh["estimated_by_family"], used)
+        followed = {role for item in state["history"] for role in item["followed"]}
+        followed.update(j["role"] for j in state["jobs"])
+        fresh["max_calls"] = max_calls(state["budget"], fresh["estimated_by_family"],
+                                       [fresh], used, followed)
+    # Check the same paths, budgets and disclosure constraints before either branch.
+    targets = delivery.reserve(brief, root.parent, Path(state["cwd"]), state["ceiling"]["files"])
+    permissions.constrain_sources(dict(brief=brief, plan=fresh, sources=stage_sources,
+                                       file_owners=dict(state.get("file_owners", {}))))
+    selections = selections_for(brief, fresh["jobs"], candidates, state.get("owner"), legacy=legacy)
+    if preview:
+        return fresh
+    state["prior_inputs"] = bindings
     if brief.get("locked_lead"):
         state["locked_lead"] = brief["lead"]
     jobs = state["jobs"]
@@ -727,26 +823,29 @@ def advance(root, state, brief, reason, reassign=False):
     ) if k in j} for j in jobs)
     state["history"].append({
         "stage": old.get("stage", "起始阶段"), "host": host,
-        "need":state["plan"]["need"], "outputs":prior.get("outputs", []),
+        **adaptive.stage_scope(state), "outputs":prior.get("outputs", []),
+        "validation":state["plan"].get("validation", {}),
         "reviewed_sha256":prior.get("reviewed_sha256"),
-        "artifacts":prior.get("artifacts", {}), "contributions":prior.get("contributions"),
+        "artifacts":prior.get("artifacts", {}),
+        "generated_hashes":prior.get("generated_hashes", []),
+        "contributions":prior.get("contributions"),
         "retained":[j.get("output",j["id"]) for j in jobs if j["id"] in prior["models"]],
-        "route": prior["route"], "outcome": prior["outcome"],
+        "route": prior["route"], "outcome": prior.get("stage_outcome", prior["outcome"]),
         "collab_complete": prior.get("collab_complete", prior["outcome"] == "complete"),
         "author": prior["author"], "partner_work": prior.get("partner_work", []),
         "routing_basis": prior.get("routing_basis"),
         **({"free_open": prior["free_open"]} if "free_open" in prior else {}),
         "required": state["plan"]["required"], "locked_lead": bool(locked or old.get("locked_lead")),
-        "open": prior["open"], "impact": prior["impact"],
+        "open": prior.get("stage_open", prior["open"]), "impact": prior["impact"],
         "models": prior["models"], "verification": prior["verification"], "decisions": prior["decisions"],
         "reason": reason, "reassign": reassign,
         "ids": [j["dispatchId"] for j in jobs if j.get("dispatchId")],
         "followed": [j["role"] for j in jobs if j["role"] in ("focus", "revise", "merge")]})
-    state.pop("file_hashes", None)
+    state["file_hashes"] = stage_hashes
     state.pop("interim")
-    state.update(brief=brief, plan=fresh, jobs=[], selections=selection.choices(brief, fresh["jobs"], state.get("owner"), legacy=legacy),
-                 delivery=delivery.reserve(brief, root.parent, Path(state["cwd"]), state["ceiling"]["files"]),
-                 sources=stage_sources if fresh["jobs"] else [], version=VERSION)
+    state.update(brief=brief, plan=fresh, jobs=[], selections=selections,
+                 delivery=targets,
+                 sources=stage_sources, version=VERSION)
     state.pop("draft", None)
     start_stage(root, state)
     save(root, state)

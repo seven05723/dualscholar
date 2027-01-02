@@ -226,7 +226,9 @@ def check_reassignment(old, new, plan, old_files=None, new_files=None):
 def source_indices(brief, who):
     if brief.get("need") == "split":
         return [n - 1 for n in brief["signals"]["parts"][who].get("files", [])]
-    return list(range(len(brief.get("files", []))))
+    from division import local_draft_index
+    withheld = local_draft_index(brief)
+    return [i for i in range(len(brief.get("files", []))) if i != withheld]
 
 
 def constrain_sources(state):

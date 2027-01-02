@@ -336,16 +336,16 @@ class BothHosts(unittest.TestCase):
         self.output.write_text("核准稿")
         return [str(self.target)]
 
-    def deliver(self, *args, code=0):
+    def deliver(self, *args, code=0, body=None):
         return self.call("deliver", self.run_dir, "--target", self.target, "--input", self.output,
-                         *args, code=code)
+                         *args, code=code, body=body)
 
     def test_only_host_can_deliver_and_verify_final_directory(self):
         self.native()
         self.prepare(solo_reason="user_solo", solo_basis="单方落盘测试", targets=self.delivery_paths())
         preview = self.deliver()
         self.assertTrue(preview["existing"])
-        args = ["--confirm", preview["sha256"]]
+        args = ["--confirm", preview["confirm"]]
         self.deliver(*args, code=2)
         self.env["ORCA_AGENT_SESSION_ID"] = "different-session"
         self.deliver(*args, "--replace", code=2)
@@ -368,7 +368,7 @@ class BothHosts(unittest.TestCase):
 
     def test_no_delivery_when_target_changed_after_preview(self):
         self.prepare(solo_reason="user_solo", solo_basis="单方落盘测试", targets=self.delivery_paths())
-        digest = self.deliver()["sha256"]
+        digest = self.deliver()["confirm"]
         self.target.write_text("用户后续新增内容")
         self.deliver("--confirm", digest, "--replace", code=2)
         self.assertEqual(self.target.read_text(), "用户后续新增内容")
@@ -392,7 +392,7 @@ class BothHosts(unittest.TestCase):
 
     def test_new_target_may_not_be_overwritten(self):
         self.prepare(solo_reason="user_solo", solo_basis="单方落盘测试", targets=self.delivery_paths(False))
-        digest = self.deliver()["sha256"]
+        digest = self.deliver()["confirm"]
         self.target.write_text("已有的笔记")
         self.deliver("--confirm", digest, "--replace", code=2)
         self.assertEqual(self.target.read_text(), "已有的笔记")
@@ -400,7 +400,7 @@ class BothHosts(unittest.TestCase):
     def test_new_target_delivered_byte_for_byte(self):
         self.prepare(solo_reason="user_solo", solo_basis="单方落盘测试", targets=self.delivery_paths(False))
         self.output.write_bytes(bytes(range(256)))
-        digest = self.deliver()["sha256"]
+        digest = self.deliver()["confirm"]
         self.deliver("--confirm", digest)
         self.assertEqual(self.target.read_bytes(), self.output.read_bytes())
         evidence = {str(self.target): {"method": "test", "passed": True, "evidence": "逐字节比对"}}
@@ -432,7 +432,7 @@ class BothHosts(unittest.TestCase):
 
     def test_final_path_failed_test_is_not_complete(self):
         self.prepare(solo_reason="user_solo", solo_basis="单方落盘测试", targets=self.delivery_paths(False))
-        self.deliver("--confirm", self.deliver()["sha256"])
+        self.deliver("--confirm", self.deliver()["confirm"])
         record = {"method": "test", "evidence": "测试未通过"}
         evidence = {str(self.target): record}
         self.finish(delivery_checks=evidence, code=2)
@@ -495,11 +495,13 @@ class BothHosts(unittest.TestCase):
         self.assertEqual(result["used"], 2)
         self.assertIsNone(result["notice"])
         self.dispatch(pending, code=2)
-        preview = self.deliver()
-        self.deliver("--confirm", preview["sha256"])
+        self.deliver(code=2)
+        core = dict(author="gpt", impact="核准原稿", partner_work={"1-gemini":"复核引用"})
+        preview = self.deliver("--result", "-", body=core)
+        self.deliver("--confirm", preview["confirm"], "--result", "-", body=core)
         self.assertEqual(self.target.read_text(), "核准稿")
         checks = {str(self.target): {"method":"open", "passed":True, "evidence":"实际已读回核准稿"}}
-        final = self.finish(delivery_checks=checks)["receipt"]
+        final = self.call("finish", self.run_dir, "--result", "-", body=dict(core, delivery_checks=checks))["receipt"]
         self.assertEqual(final["outcome"], "complete")
         self.assertEqual(final["calls"], 2)
         self.assertEqual(final["withdrawn"][0]["role"], "revise")
@@ -633,15 +635,20 @@ class BothHosts(unittest.TestCase):
         step2 = self.advance("补证定稿", True, mode="relay", packet="补证稿", targets=self.delivery_paths(False))
         self.dispatch(step2)
         self.record("2-gemini", "复核补证稿通过")
-        digest = self.deliver()["sha256"]
-        self.deliver("--confirm", digest)
+        core = dict(author="gpt", impact="补证完成", partner_work={"2-gemini":"复核补证稿通过"},
+                    decisions=["已按补充迎角数据复算等升力条件"],
+                    verification={"等升力条件":{"method":"calculation", "evidence":"CL=0.520"}})
+        self.deliver("--result", "-", body=dict(core, verification={}), code=2)
+        self.assertFalse(self.target.exists())
+        digest = self.deliver("--result", "-", body=core)["confirm"]
+        self.deliver("--confirm", digest, "--result", "-", body=core)
         dchecks = {str(self.target): {"method": "open", "passed": True, "evidence": "已核对落盘成品"}}
         self.call("finish", self.run_dir, "--result", "-", code=2, body={
             "author": "gpt", "impact": "补证完成", "decisions": [],
             "verification": {"等升力条件": {"method": "calculation", "evidence": "CL=0.520"}},
             "delivery_checks": dchecks})
-        resolved = self.finish("gpt", decisions=["已按补充迎角数据复算等升力条件"], verification={
-            "等升力条件": {"method": "calculation", "evidence": "CL=0.520"}}, delivery_checks=dchecks)["receipt"]
+        resolved = self.call("finish", self.run_dir, "--result", "-",
+                             body=dict(core, delivery_checks=dchecks))["receipt"]
         self.assertEqual(resolved["outcome"], "complete")
 
     def test_v111_model_ceiling_file_identity_and_legacy_migration(self):

@@ -1,5 +1,7 @@
 """Role selection from structured requirements. Profiles never grant access."""
+from decimal import Decimal
 import json
+import math
 from pathlib import Path
 
 from workflow import AGENTS, partner, require, strings, text
@@ -18,7 +20,7 @@ def rank(brief, first, second, fallback):
         require(isinstance(brief.get(key, {}), dict), f"{key} 应为对象。")
     for entry in brief.get("resources", {}).values():
         require(isinstance(entry, dict) and strings(entry.get("need", [])), "无效工具需求。")
-    scores = {who: [0, 0] for who in AGENTS}
+    scores = {who: 0.0 for who in AGENTS}
     evidence = []
     for role, reverse in ((first, False), (second, True)):
         needs = constraints.get(role, [])
@@ -40,18 +42,44 @@ def rank(brief, first, second, fallback):
                                 and type(row.get("score")) in (int, float) and 0 <= row["score"] <= 1,
                                 "能力测评记录重复或缺少有效依据。")
                         votes[who] = row
-            matched = (len(votes)==2 and votes["gpt"]["source"]==votes["gemini"]["source"]
-                       and votes["gpt"]["score"]!=votes["gemini"]["score"])
-            if matched:
-                preferred = max(votes, key=lambda k:votes[k]["score"])
-            scores[partner(preferred) if reverse else preferred][0 if matched else 1] += 1
-            evidence.append({"role":role, "skill":skill, "preferred":preferred,
-                             "basis":"measured" if matched else "prior"})
-    winner = fallback if scores["gpt"]==scores["gemini"] else max(scores, key=scores.get)
-    return winner, evidence
+            # One skill carries at most one vote. These are conservative policy
+            # weights, not estimates of model accuracy or statistical confidence.
+            weight = 0.0
+            measured = None
+            reason = "unmatched"
+            if len(votes) == 2 and votes["gpt"]["source"] == votes["gemini"]["source"]:
+                n = min(row["samples"] for row in votes.values())
+                gap = abs(Decimal(str(votes["gpt"]["score"])) - Decimal(str(votes["gemini"]["score"])))
+                reason = "small_sample" if n < 3 else "small_gap" if gap < Decimal("0.02") else "paired"
+                if reason == "paired":
+                    measured = max(votes, key=lambda w: votes[w]["score"])
+                    weight = (n / (n + 1)) * min(1.0, float(gap / Decimal("0.2")))
+            for who, share in ((preferred, 1 - weight), (measured, weight)):
+                if share:
+                    scores[partner(who) if reverse else who] += share
+            evidence.append({"role":role, "skill":skill, "prior":preferred,
+                             "preferred": measured if weight > .5 else preferred,
+                             "basis":"measured" if weight else "prior", "reason":reason,
+                             "supports_lead":partner(measured) if measured and reverse else measured,
+                             "measurement_weight":round(weight, 6)})
+    tied = math.isclose(scores["gpt"], scores["gemini"], abs_tol=1e-10)
+    return (fallback if tied else max(scores, key=scores.get)), evidence
 
 
-def allocation(b, need, host):
+def prefer_local(b, host, hints):
+    """Weak or contrary measurements must not cancel the user's soft preference."""
+    if b.get("budget", {}).get("conserve") != partner(host):
+        return False
+    evidence = sum(h["measurement_weight"] * (-1 if h["supports_lead"] == host else 1)
+                   for h in hints)
+    return evidence <= .5
+
+
+def allocation(b, need, host, candidates=None):
+    # A local planning view only. Never turn preferences into explicit requests.
+    if candidates:
+        b = dict(b, models={w:v["requested_model"] for w,v in candidates.items()},
+                 efforts={w:v["requested_effort"] for w,v in candidates.items()})
     s = b.get("signals", {})
     if need == "independent-check":
         return rank(b, "deduce", "test", "gemini")
@@ -61,13 +89,12 @@ def allocation(b, need, host):
             "仅起草、接力、互补并行和独立验算支持按角色匹配。")
     default = PREFERRED.get(s.get("kind")) or PREFERRED.get(b.get("focus")) or host
     who, hints = rank(b, "author", "review" if need == "draft-review" else "upstream", default)
-    if (need == "draft-review" and b.get("budget", {}).get("conserve") == partner(host)
-            and not any(h["basis"] == "measured" for h in hints)):
-        who = host  # Keep drafting local when the alternative is based only on priors.
+    if need == "draft-review" and prefer_local(b, host, hints):
+        who = host
     return who, hints
 
 
-def assign_parts(b):
+def assign_parts(b, candidates=None):
     """Anonymous parts carry no private sources. Fixed parts keep their original owners."""
     s = b.get("signals", {})
     if not isinstance(s, dict) or "work_items" not in s:
@@ -78,7 +105,7 @@ def assign_parts(b):
             and not b.get("files") and not b.get("resources")
             and not any(k in s for k in ("actions","titles","strengths")),
             "自动分配仅接受两个无私有材料的 output/criteria，指定权限或材料请按家族填写 parts。")
-    who, _ = allocation(b, "split", b.get("host","gpt"))
+    who, _ = allocation(b, "split", b.get("host","gpt"), candidates)
     signals = dict(s, parts={who:items[0], partner(who):items[1]})
     del signals["work_items"]
     return dict(b, signals=signals)

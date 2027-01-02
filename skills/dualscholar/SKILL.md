@@ -5,10 +5,10 @@ license: MIT
 compatibility: "macOS Orca with local Codex (GPT) & Antigravity (Gemini), Python 3.9+"
 metadata:
   author: seven05723
-  version: "1.4.0"
+  version: "1.4.1"
 ---
 
-# DualScholar 1.4.0
+# DualScholar 1.4.1
 
 ## 接单
 
@@ -29,6 +29,8 @@ metadata:
 每个新协作阶段由协调者填写 signals.rationale、strengths、actions、titles。先核对 advise 的 opening_line 及 display_ready，若缺字段，在 prepare 或 advance 前补全。只给后台标题写可公开的本路任务摘要，不泄露另一方思路。材料不足、只查偏好、共享受限或豁免时直接说明实际情况。见[分工和纪要示例](references/presentation.md)。
 
 ## 选择方式
+
+按[自适应协作指南](references/adaptive.md)保留全部目标，先核对影响结论的争议，再为 `objective_checks` 各项登记证据或未决原因。明确难度和风险，严格任务在派发前列出核验类型。用 `prepare --preview-only` 的 `decision` 解释选型，按回执确认实际参与者。出现分歧或方法失败时先用只读 `assess`，再按原流程预览、派发和验收。各协作模式正式写入前用 `deliver --result` 核验，将预览的 `confirm` 传给 `--confirm`，用 `sha256` 核对文件。
 
 1. 用户主动调用时默认必须协作，包括讨论、敲定方案、编码、论文、推导和排错。先读 [本机操作](references/orca.md) 与 [分工依据](references/capabilities.md)，核对当前主会话、目标、工具、证据和材料授权。由协调者从当前指令提取 signals，复杂任务先执行只读 advise，再用本目录 scripts/dualscholar.py 准备、预览、派发、登记、验收。不得用预览代替实际派发。用户无需写简报或操作命令。
 2. 仅在用户明确要求独自完成或不要派发、明确只准本地处理、纯短句错字排版时可豁免。分别填 user_solo、local_only、trivial_edit 及可核对的 solo_basis。只说“给建议”“先看方案”仍须协作，严格限于用户要求的预览范围。要求双方参与又限本地时报告阻断。缺授权、能力或预算时说明缺口，不能虚报协作。环境自检、原任务恢复、清理预览、查型号或管理偏好走专用命令，无需建任务。

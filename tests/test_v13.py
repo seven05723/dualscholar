@@ -266,7 +266,7 @@ class Run(unittest.TestCase):
         core = dict(self.proofs(),author="gpt",impact="核验",partner_work={"1-gemini":"空表测试"})
         self.call(*args,body=dict(core,verification={}),code=2)
         preview = self.call(*args,body=core)
-        self.call(*args,"--confirm",preview["sha256"],body=core)
+        self.call(*args,"--confirm",preview["confirm"],body=core)
         self.assertEqual(Path(target).read_text(),"核准版本")
         core["delivery_checks"]={target:dict(method="open",passed=True,evidence="已重读")}
         self.call("finish",self.run_dir,"--result","-",body=dict(core,impact="更换证据"),code=2)

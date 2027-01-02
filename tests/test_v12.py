@@ -93,7 +93,10 @@ class Routing(unittest.TestCase):
                 ({"risk":"premise_disputed","kind":"synthesis"}, (3,3) if host=="gpt" else (2,2))]:
                 output = advisor.advise(task(host=host, signals=dict(signals, complexity="multi_stage"),
                                              checks=["口径"]))
-                self.assertEqual((output["estimated_calls"],output["max_calls"]), counts)
+                self.assertEqual((output["estimated_calls"],output["planned_max_calls"]), counts)
+                # Include explicitly requested follow-ups beyond playbook suggestions.
+                maximum = (3 if host == "gemini" else 2) if "upstream" in signals else counts[0]+2
+                self.assertEqual(output["max_calls"], maximum)
                 for stage in output["stages"]:
                     if "brief" in stage:
                         b = stage["brief"]

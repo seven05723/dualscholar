@@ -2,18 +2,46 @@
 import re
 from workflow import AGENTS, guard_public, require, strings, text
 
-FIELDS = {"rationale", "actions", "strengths", "titles", "objective", "artifact_ref", "role_needs", "parts", "interface", "upstream", "purpose"}
+FIELDS = {"objectives", "difficulty", "depth", "validation", "rationale", "actions", "strengths", "titles", "objective", "artifact_ref", "role_needs", "parts", "interface", "upstream", "purpose"}
 LABELS = {"draft-review":"起草后复核", "review":"独立复核", "handoff":"分工接力", "dispute":"交叉质询",
           "independent-check":"独立验算", "alternatives":"独立提案", "split":"互补并行", "none":"单方"}
 
 
+def objectives(s):
+    extra = s.get("objectives", [])
+    allowed = {"create","transform","review","compare","verify","dispute"}
+    require(strings(extra) and len(set(extra)) == len(extra) and set(extra) <= allowed,
+            "objectives 需为不重复的交付目标列表。")
+    obj = s.get("objective")
+    require(obj is None or isinstance(obj, str) and obj in allowed, "未知交付目标 objective。")
+    return list(dict.fromkeys(([obj] if obj else []) + extra))
+
+
+# Independent workers receive the neutral problem, not the paper under review.
+INDEPENDENT_GOALS = {"dispute": "dispute", "independent-check": "verify", "alternatives": "compare"}
+
+
+def blind_review(need, signals):
+    return need in INDEPENDENT_GOALS and "review" in objectives(signals)
+
+
+def local_draft_index(brief):
+    """Zero-based local-only file, if this stage requires independent judgment."""
+    s = brief.get("signals", {})
+    ref = s.get("artifact_ref")
+    if blind_review(brief.get("need"), s) and isinstance(ref, str) and re.fullmatch(r"file:[1-9][0-9]*", ref):
+        return int(ref[5:]) - 1
+    return None
+
+
 def select(b, mode):
     s = b.get("signals", {})
-    obj, risk = s.get("objective"), s.get("risk")
-    require(obj in (None, "create", "transform", "review", "compare", "verify", "dispute"),
-            "未知交付目标 objective。")
+    goals = objectives(s)
+    obj, risk = (goals[0] if goals else None), s.get("risk")
     hint = b.get("need")
-    single = obj in ("create", "transform") and not any(
+    creation = {"create", "transform"}.intersection(goals)
+    require(len(creation) < 2, "新写和改写需分阶段指定交付物。")
+    single = bool(creation) and not any(
         k in s for k in ("upstream", "purpose", "interface", "parts")) and not s.get("handoff")
     if mode == "relay" and single and hint is None:
         need, reason = "draft-review", "单一成稿，先写后审"
@@ -21,13 +49,13 @@ def select(b, mode):
         from workflow import DEFAULT_NEED
         need = hint or DEFAULT_NEED[mode]
         reason = "明确指定模式"
-    elif obj == "review":
-        need, reason = "review", "按已有版本查错"
-    elif obj == "dispute" or risk == "premise_disputed":
+    elif "dispute" in goals or risk == "premise_disputed":
         need, reason = "dispute", "判断前提或因果争议"
-    elif obj == "verify" or risk == "method_sensitive":
+    elif "verify" in goals or risk == "method_sensitive":
         need, reason = "independent-check", "同一结果需两条求解路径"
-    elif obj == "compare" or (not obj and s.get("kind") == "open_design"):
+    elif "review" in goals and not creation and "compare" not in goals:
+        need, reason = "review", "按已有版本查错"
+    elif "compare" in goals or (not obj and s.get("kind") == "open_design"):
         need, reason = "alternatives", "比较可独立采用的完整方案"
     elif "parts" in s:
         need, reason = "split", "接口已定，两份成果可独立开工"
@@ -38,15 +66,27 @@ def select(b, mode):
     else:
         need, reason = "handoff", "下游需要已核实的上游输入"
     require(mode != "auto" or not hint or hint == need, "指定 need 与任务目标或依赖冲突，无法改作复核。")
+    if need in ("handoff", "split"):
+        require("artifact_ref" not in s, "此阶段不接收待审原稿，请在复核阶段绑定。")
+    if need in INDEPENDENT_GOALS and "artifact_ref" in s:
+        require("review" in goals, "绑定待审版本时须保留 review 目标。")
+    if blind_review(need, s):
+        if "packet" in b or "artifact_ref" in s:
+            require(not str(s.get("artifact_ref", "")).startswith("stage:"),
+                    "独立判断不得沿用未重新核实的阶段稿，请单独绑定复核。")
+            review_source(b, b.get("host","gpt"), b.get("host","gpt"), False)
+        withheld = local_draft_index(dict(b, need=need))
+        require(b.get("sources") or len(b.get("files", [])) > int(withheld is not None),
+                "独立判断需提供原稿以外的中性 sources 或 files，待审稿留在主窗口。")
     if need == "draft-review":
         require(single and "artifact_ref" not in s and "packet" not in b,
                 "起草后复核只接受本轮新稿；旧稿检查请绑定原稿。")
-        require(obj != "transform" or b.get("sources") or b.get("files"),
+        require("transform" not in goals or b.get("sources") or b.get("files"),
                 "改写需要已授权的原文 sources 或 files。")
     if need == "review":
-        require(obj in (None, "review"), "创作或改写不可作为复核。")
+        require(not creation and (not goals or "review" in goals), "创作或改写不可作为复核。")
         if mode == "auto":
-            require(obj == "review", "复核须明确检查目标。")
+            require("review" in goals, "复核须明确检查目标。")
     if need == "split":
         validate_parts(b)
     else:
@@ -65,7 +105,7 @@ def review_source(b, lead, host, preview):
     ref = s.get("artifact_ref")
     manual = b.get("mode") == "relay"
     if lead != host:
-        require(manual and not ref and not s.get("objective"),
+        require(manual and not ref and not objectives(s),
                 "检查现有稿件需由主会话提供版本，对侧审查。")
         return False  # explicit remote author, coordinator checks their new draft
     if manual and ref is None:

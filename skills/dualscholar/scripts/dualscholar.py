@@ -47,6 +47,7 @@ def parser():
         return cmd
 
     sub("advise", "仅预览分工，不启动助手").add_argument("--task", required=True)
+    sub("assess", "只读检查证据缺口与剩余预算").add_argument("--feedback", required=True)
     sub("doctor", "自检本地接入与窗口信息，不查型号目录，不派发")
     sub("recover", "只读核对原派发并给出下一步，不重发或登记")
     clean = sub("clean", "预览已结束任务可回收的只读副本与简报")
@@ -80,10 +81,10 @@ def parser():
     cancel.add_argument("--reason", required=True)
     sub("seal", "不再进入下一阶段，沿用当前阶段结果正式结束")
     apply = sub("deliver", "核对后由主会话单独写入已经授权的正式路径")
-    apply.add_argument("--result", help="互补并行或起草后复核的写入验收依据")
+    apply.add_argument("--result", help="协作交付或含核验要求的写入验收依据")
     apply.add_argument("--input", required=True)
     apply.add_argument("--target", required=True)
-    apply.add_argument("--confirm", help="预览确认后的文件摘要")
+    apply.add_argument("--confirm", help="使用交付预览返回的 confirm，绑定文件、目标和验收依据")
     apply.add_argument("--replace", action="store_true", help="仅已明确授权替换现有目标时可用")
     view = sub("status", "读取本地状态，不读取 Orca 信箱")
     view.add_argument("--preview", action="store_true", help="同时显示待发送的完整文本")
@@ -196,6 +197,9 @@ def run(args):
         if args.command == "status":
             return session.summary(root, state, args.preview)
         session.ensure_owner(state)
+        if args.command == "assess":
+            import adaptive
+            return adaptive.assess(root, state, obj(args.feedback))
         if args.command == "bind-draft":
             return session.bind_draft(root, state)
         if args.command == "recover":
@@ -209,19 +213,18 @@ def run(args):
         if args.command == "advance":
             return session.advance(root, state, obj(args.brief), args.reason, args.reassign)
         if args.command == "deliver":
+            import adaptive
             session.verify_host(state)
-            if state["plan"]["need"] in ("split", "draft-review"):
+            adaptive.verify_inputs(state)
+            if (state["plan"]["route"] != "solo" or state["brief"].get("checks")
+                    or state["plan"].get("objective_checks") or state.get("history")
+                    or args.result or "approved" in state):
                 require(args.result, "正式交付需先提供 --result 验收依据。")
                 core = obj(args.result)
                 require("approved" not in state or state["approved"] == core, "不能更换合并依据。")
                 checked = session.check_close(state, core)
                 session.overall(state, checked)
                 require(checked["outcome"] == "complete", "交付验收尚未通过。")
-                if state["plan"]["need"] == "draft-review":
-                    candidate = delivery.deliver(root, state, args.target, args.input, None)["sha256"]
-                    key = "candidate:" + candidate
-                    require(candidate == checked["reviewed_sha256"] or key in checked["verification"],
-                            f"成品与送审版本不同，需核对改动并在 verification 中登记 {key}。")
                 state["approved"] = core
             result = delivery.deliver(root, state, args.target, args.input, args.confirm, args.replace)
             if args.confirm:
