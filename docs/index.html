@@ -539,7 +539,7 @@ DualScholar <small>v1.4.1</small></a>
   <noscript><p>写论文方案用接力复核，比方案用独立提案，检验论据用交叉质询。</p></noscript>
   <div class="explain" id="architecture">
     <div class="explain-head"><h2 class="section-title">Auto 的五层决策流程</h2><a href="decision.html">展开流程图，查看 V1.4 基线源码 ↗</a></div>
-    <p class="route-intro">主会话理解目标，Python 控制器根据任务依赖、候选型号和预算分工。核验分为轻量、标准、深入和严格四级。严格任务须逐项说明如何验证数值、量纲、出处或测试结果。</p>
+    <p class="route-intro">主会话理解目标，Python 控制器根据任务依赖、候选型号和预算分工。核验分为轻量、标准、深入和严格四级；严格任务须逐项说明如何核对文献出处、数值误差与容差、单位量纲或测试结果。</p>
     <div class="explain-grid">
       <figure class="decision-map"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Auto 五层决策流程，从任务理解到交付" viewBox="0 0 600 607" width="600" height="607" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle"><title>Auto 五层决策流程，从任务理解到交付</title><defs><marker id="arr" orient="auto" markerWidth="6" markerHeight="6" refX="5.4" refY="3"><path d="M0,0L6,3L0,6Z" fill="#67898e"/></marker></defs><path d="M300 44V66" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 132V160" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 226V254" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 320V348" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M172 288H194" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M512 377V382H406" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M404 566H434" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 414V429H118V443" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M118 505V519H300V532" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 414V429H300V443" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 505V519H300V532" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M300 414V429H482V443" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M482 505V519H300V532" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#arr)"/><path d="M196 566H22Q6 566 6 550V210Q6 194 22 194H194" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)"/><rect x="209.0" y="2.0" width="182" height="42" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="300" y="29" font-size="17" font-weight="630" fill="#ffffff">直接说任务</text><rect x="196.0" y="68.0" width="208" height="64" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="300" y="96" font-size="17" font-weight="630" fill="#214eba">① 语义理解</text><text x="300" y="116" font-size="14" font-weight="450" fill="#415c62">明确要交付什么</text><rect x="196.0" y="162.0" width="208" height="64" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="300" y="190" font-size="17" font-weight="630" fill="#214eba">② 任务拆解</text><text x="300" y="210" font-size="14" font-weight="450" fill="#415c62">判断先后依赖和风险</text><rect x="196.0" y="256.0" width="208" height="64" fill="#e6f6f1" stroke="#80cbb6" stroke-width="1.3" rx="9"/><text x="300" y="284" font-size="17" font-weight="630" fill="#006854">③ 能力匹配</text><text x="300" y="304" font-size="14" font-weight="450" fill="#415c62">按角色比较两种分工</text><rect x="196.0" y="350.0" width="208" height="64" fill="#fff4de" stroke="#e5ba72" stroke-width="1.3" rx="9"/><text x="300" y="378" font-size="17" font-weight="630" fill="#8d500a">④ 协作决策</text><text x="300" y="398" font-size="14" font-weight="450" fill="#415c62">核对条件，确认模式</text><rect x="12.0" y="256.0" width="160" height="64" fill="#e6f6f1" stroke="#80cbb6" stroke-width="1.3" rx="9"/><text x="92" y="284" font-size="16" font-weight="630" fill="#006854">12 维能力档案</text><text x="92" y="304" font-size="13" font-weight="450" fill="#415c62">按需选取能力</text><rect x="430.0" y="293.0" width="164" height="84" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="512" y="331" font-size="16" font-weight="630" fill="#314e54">指定与约束</text><text x="512" y="351" font-size="13" font-weight="450" fill="#415c62">角色、工具、次数</text><rect x="196.0" y="534.0" width="208" height="64" fill="#f4efff" stroke="#b8a8e6" stroke-width="1.3" rx="9"/><text x="300" y="562" font-size="17" font-weight="630" fill="#543ba0">⑤ 执行与反馈</text><text x="300" y="582" font-size="14" font-weight="450" fill="#415c62">核对稿件、证据与结果</text><rect x="436.0" y="544.0" width="144" height="44" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="508" y="572" font-size="17" font-weight="630" fill="#ffffff">交付结果</text><g data-path="Relay"><rect x="46.0" y="445.0" width="144" height="60" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="118" y="471" font-size="17" font-weight="630" fill="#314e54">Relay</text><text x="118" y="491" font-size="14" font-weight="450" fill="#415c62">接力复核</text></g><g data-path="Parallel"><rect x="228.0" y="445.0" width="144" height="60" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="300" y="471" font-size="17" font-weight="630" fill="#314e54">Parallel</text><text x="300" y="491" font-size="14" font-weight="450" fill="#415c62">独立并行</text></g><g data-path="Challenge"><rect x="410.0" y="445.0" width="144" height="60" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="482" y="471" font-size="17" font-weight="630" fill="#314e54">Challenge</text><text x="482" y="491" font-size="14" font-weight="450" fill="#415c62">交叉质询</text></g><text x="98" y="551" font-size="14" font-weight="520" fill="#526f73">必要时重新分工</text><text x="99" y="590" font-size="13" font-weight="420" fill="#526f73">预算允许时最多一次</text></svg><svg class="sm-map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Auto 五层决策流程" viewBox="0 0 360 610" width="360" height="610" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" text-anchor="middle"><title>Auto 五层决策流程</title><defs><marker id="mx" orient="auto" markerWidth="6" markerHeight="6" refX="5.4" refY="3"><path d="M0,0L6,3L0,6Z" fill="#67898e"/></marker></defs><path d="M180 41v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 124v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 207v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 290v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 373v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 539v22" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><rect x="57.0" y="64.0" width="246" height="60" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="180" y="90" font-size="17" font-weight="630" fill="#214eba">① 语义理解</text><text x="180" y="110" font-size="14" font-weight="450" fill="#415c62">明确交付目标</text><rect x="57.0" y="147.0" width="246" height="60" fill="#edf3ff" stroke="#a4c2f8" stroke-width="1.3" rx="9"/><text x="180" y="173" font-size="17" font-weight="630" fill="#214eba">② 任务拆解</text><text x="180" y="193" font-size="14" font-weight="450" fill="#415c62">判断先后依赖和风险</text><rect x="57.0" y="230.0" width="246" height="60" fill="#e6f6f1" stroke="#80cbb6" stroke-width="1.3" rx="9"/><text x="180" y="256" font-size="17" font-weight="630" fill="#006854">③ 能力匹配</text><text x="180" y="276" font-size="14" font-weight="450" fill="#415c62">对照 12 维档案分配角色</text><rect x="57.0" y="313.0" width="246" height="60" fill="#fff4de" stroke="#e5ba72" stroke-width="1.3" rx="9"/><text x="180" y="339" font-size="17" font-weight="630" fill="#8d500a">④ 协作决策</text><text x="180" y="359" font-size="14" font-weight="450" fill="#415c62">核对指定角色、权限与次数</text><rect x="107.5" y="3.0" width="145" height="38" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="180" y="28" font-size="17" font-weight="630" fill="#ffffff">直接说任务</text><rect x="62.0" y="479.0" width="236" height="60" fill="#f4efff" stroke="#b8a8e6" stroke-width="1.3" rx="9"/><text x="180" y="505" font-size="17" font-weight="630" fill="#543ba0">⑤ 执行与反馈</text><text x="180" y="525" font-size="14" font-weight="450" fill="#415c62">核对版本和依据</text><rect x="109.0" y="564.0" width="142" height="40" fill="#14393b" stroke="#14393b" stroke-width="1.3" rx="9"/><text x="180" y="590" font-size="17" font-weight="630" fill="#ffffff">交付结果</text><path d="M180 394H70V408" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M70 460V470H180V478" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><g data-path="Relay"><rect x="18.0" y="408.0" width="104" height="52" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="70" y="430" font-size="16" font-weight="630" fill="#314e54">Relay</text><text x="70" y="450" font-size="13" font-weight="450" fill="#415c62">接力复核</text></g><path d="M180 394H180V408" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M180 460V470H180V478" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><g data-path="Parallel"><rect x="128.0" y="408.0" width="104" height="52" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="180" y="430" font-size="16" font-weight="630" fill="#314e54">Parallel</text><text x="180" y="450" font-size="13" font-weight="450" fill="#415c62">独立并行</text></g><path d="M180 394H290V408" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><path d="M290 460V470H180V478" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="none" marker-end="url(#mx)"/><g data-path="Challenge"><rect x="238.0" y="408.0" width="104" height="52" fill="#f6f9fa" stroke="#b7cbce" stroke-width="1.3" rx="9"/><text x="290" y="430" font-size="16" font-weight="630" fill="#314e54">Challenge</text><text x="290" y="450" font-size="13" font-weight="450" fill="#415c62">交叉质询</text></g><path d="M62 509H7V177H55" stroke="#67898e" stroke-width="1.65" fill="none" stroke-dasharray="5 4" marker-end="url(#mx)"/><text x="74" y="560" font-size="13" font-weight="480" fill="#153638">必要时调整</text></svg></figure>
       <div class="profile-main" id="profile">
@@ -583,7 +583,7 @@ DualScholar <small>v1.4.1</small></a>
         <li><strong>一次吃下长文档与多张图表：</strong>擅长同时读完几十页实验报告、多篇文献与附录数据表，快速把分散在不同页的实验条件和参数挑出来。</li>
         <li><strong>跨文件看全局，找漏掉的关联盲区：</strong>审代码或看实验数据时，擅长从整体流程出发，发现跨模块的边界遗漏，或样本比例暗中变化这类大方向陷阱。</li>
         <li><strong>综合多方信息，写出自然连贯的长文：</strong>擅长把零散的实验背景、文献依据和多组结果串成语气顺畅的论文讨论段，少有生硬的条目拼凑感。</li>
-        <li><strong>多角度构思完整方案：</strong>在方案设计初期，擅长从物理图像、宏观架构或不同研究路线给出成体系的备选方案。</li>
+        <li><strong>多角度构思完整方案：</strong>在方案设计初期，擅长从文献脉络、研究视角或不同方法路线给出成体系的备选方案。</li>
       </ul>
       <p class="mfit"><strong>在下方模式里常负责：</strong><code>Relay 接力复核</code> 的长资料提取、长文主创或跨文件源码审查；<code>Parallel 独立并行</code> 的公式推导与方案构思；<code>Challenge 交叉质询</code> 的样本分布审视。</p>
     </article>
@@ -595,9 +595,9 @@ DualScholar <small>v1.4.1</small></a>
       </div>
       <ul class="mlist">
         <li><strong>精确写代码与复杂规则落地：</strong>在多约束条件下编写数据处理脚本、状态机逻辑和自动化单元测试时，处理边界条件很严密。</li>
-        <li><strong>死磕公式分母、单位与算术细账：</strong>擅长逐行核对比较基准（比如增降幅的分母该用原值还是新值）、物理量纲、有效数字和统计口径。</li>
+        <li><strong>死磕公式分母、单位与算术细账：</strong>擅长逐行核对比较基准（比如增降幅的分母该用原值还是新值）、单位量纲、有效数字和统计口径。</li>
         <li><strong>把问题变成最小测试或具体反例：</strong>碰到疑似漏洞或争议结论时，擅长写出能直接跑出报错的最小回归测试，或构造一个数字反例推翻错结论。</li>
-        <li><strong>严格守住限制条件不跑题：</strong>对“只说明本样本变化，不外推功耗”“只提问题清单，不改乱原文句子”这类禁区遵守得很稳。</li>
+        <li><strong>严格守住限制条件不跑题：</strong>对“只说明本样本结果，不外推未验证范围”“只提问题清单，不改乱原文句子”这类禁区遵守得很稳。</li>
       </ul>
       <p class="mfit"><strong>在下方模式里常负责：</strong><code>Relay 接力复核</code> 的精确脚本实现、逐项算账复核或回归测试修复；<code>Parallel 独立并行</code> 的程序模拟与边界值验算；<code>Challenge 交叉质询</code> 的逐行核算与反例构造。</p>
     </article>
@@ -630,7 +630,7 @@ DualScholar <small>v1.4.1</small></a>
           <td data-label="对应模式"><strong>Parallel · 互补并行</strong>：GPT 写实现与异常处理，Gemini 独立设计边界测试，主会话合并实测</td>
         </tr>
         <tr>
-          <td data-label="实际任务"><strong>关键公式推导、工程计算与双方案比选</strong></td>
+          <td data-label="实际任务"><strong>关键公式推导、数据验算与研究方案比选</strong></td>
           <td data-label="单模型痛点">把前一份答案发给后一个看，容易顺着错思路点头</td>
           <td data-label="对应模式"><strong>Parallel · 独立验算 / 提案</strong>：两个新房间各用一种解法独立交卷，收齐后再对答案</td>
         </tr>
@@ -725,7 +725,7 @@ DualScholar <small>v1.4.1</small></a>
       <p>对流程有明确想法时，在任务里顺口点名 <code>Relay</code> / <code>Parallel</code> / <code>Challenge</code> 或指定哪一方主笔即可。</p>
       <div class="uex">
         <div class="ucmd">$dualscholar 用 Relay 写一段文献综述，写完对照原文核查引用。</div>
-        <div class="ucmd">$dualscholar 用 Parallel 按这个接口写代码，同时设计边界测试。</div>
+        <div class="ucmd">$dualscholar 用 Parallel 按约定字段编写数据表解析脚本，同时设计缺失值与异常列测试。</div>
         <div class="ucmd">$dualscholar 用 Challenge 检查这组数据能否支持我的结论。</div>
       </div>
       <div class="ucard-foot">可以直接指定主创，如“这次由 Gemini 主笔，GPT 核对数据”。</div>
@@ -758,8 +758,8 @@ DualScholar <small>v1.4.1</small></a>
 <div>
 <h3>我们实际验证到了哪一步？</h3>
 <p>V1.4.1 通过 284 项离线测试。24 道标注任务在两种主窗口下共回放 48 次，选路或阻断均符合预期。</p>
-<p>V1.4.0 已实测 GPT 与 Gemini 双向接力。V1.4.1 候选版 Alpha.6 已从 Gemini 窗口并行派发两路风洞数据盲审，并在本地补证后完成验收。</p>
-<p>仓库内置 <strong>离线单元测试</strong>（使用独立 fake Orca CLI，不消耗额度），覆盖多目标路由、待审稿隔离、数值与量纲核验、局部复查、跨阶段补证、旧任务恢复、交付确认和原生回执核验。</p>
+<p>V1.4.0 已实测 GPT 与 Gemini 双向接力。V1.4.1 候选版 Alpha.6 已从 Gemini 窗口并行派发两路实验数据盲审并在本地补证后完成验收，正式版已从 Gemini 窗口实测起草后复核与交付确认。</p>
+<p>仓库内置 <strong>离线单元测试</strong>（使用独立 fake Orca CLI，不消耗额度），覆盖多目标路由、待审稿隔离、文献出处与数值量纲核验、局部复查、跨阶段补证、旧任务恢复、交付确认和原生回执核验。</p>
 </div>
 </div>
 <details><summary>材料交接范围、往返次数上限与验证边界</summary>
@@ -812,15 +812,15 @@ const routingCases = {
     "check": "逐项对比数据能否取得、实验能否实施、结论能否验证。"
   },
   "evidence": {
-    "task": "判断能否证明新方法更好，再写一段论文讨论。",
+    "task": "先判断现有证据能否支持新方法更有效，再设计下一步研究方案。",
     "name": "Challenge · 交叉质询",
     "calls": 2,
-    "goal": "判断新方法的优势是否有证据支持，并交付一段讨论。",
-    "dependency": "先检查不同论文的实验条件是否可比，再判断结论能否推广。",
+    "goal": "判断新方法的优势是否有文献证据支持，并设计下一步研究方案。",
+    "dependency": "先检查不同论文的对照条件是否可比，再据此规划后续方案。",
     "gpt": "核查对照组、样本和评价指标，寻找反例。",
     "gem": "对照多篇文献的适用范围，找出结果不一致的地方。",
-    "choice": "双方先独立核查，再由主窗口根据已核实的证据写讨论段。",
-    "check": "分别验收证据判断和讨论段。只完成判断时，写作目标仍列为未完成。"
+    "choice": "双方先独立核查文献，再由主窗口根据已核实的证据设计研究方案。",
+    "check": "分别验收证据判断和研究方案。只完成判断时，方案设计仍列为未完成。"
   }
 };
 
@@ -916,7 +916,7 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
           fNode(tA, A, '第 1 步 · 上游整理',
             swapped ? '核准实验指标、单位与适用边界' : '读长篇报告和多张表，挑出关键数据',
             swapped ? '发挥 GPT 优势：死磕口径与边界条件' : '发挥 Gemini 优势：一次读完长文档和多张表',
-            swapped ? '先把新旧算法的耗时、内存数据和不能外推的限制条件理清楚。' : '把分散在几十页报告里的实验条件、数字和单位提炼成干净清单。') +
+            swapped ? '先把多篇文献的研究对象、统计指标和适用范围理清楚。' : '把分散在长篇报告或多篇文献里的实验条件、数字和单位提炼成干净清单。') +
           fConn('只传重点清单<br>不传整段聊天') +
           fNode(tB, B+'（主创）', '第 2 步 · 下游主创',
             swapped ? '把枯燥数据写成自然连贯的论文段落' : '按清单写数据处理代码，跑通边界测试',
@@ -963,7 +963,7 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
         '</div>' +
         '<div class="fguard"><strong>文件保护底线：</strong>如果用户明确要求的这一步复核失败或未完成，系统只保留阶段草稿并注明缺口，绝不覆盖正式项目文件。</div>',
       meta:{
-        open:'开场写明已有可读原稿，由主创保留改稿权、复核方只读查错（预计派发 1 次）。',
+        open:'开场写明由主创起草或提供初稿、复核方对照原文只读查错，修改权留在原主创（预计派发 1 次）。',
         title:'Relay · '+B+' · '+(swapped?'跨文件只读审查边界漏洞':'复核初稿公式分母与口径'),
         recap:'纪要列出复核发现的具体问题位置、主创采纳或拒绝的理由，以及最终改动。'
       },
@@ -980,29 +980,29 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
       desc:'不用等一方干完另一方才能动手。主会话敲定接口和验收标准，两路各自只拿本路材料并行开工，最后合并运行实测。',
       html:
         '<div class="flow-parallel">' +
-          fNode('mid', '统一接口与标准', '起点', '锁定函数签名、单位与异常约定', '', '两路只共享共同接口，不互相偷看实现或草稿，也不重复做同一件事。') +
+          fNode('mid', '统一接口与标准', '起点', '锁定输入格式、返回字段与异常约定', '', '两路只共享共同接口，不互相偷看实现或草稿，也不重复做同一件事。') +
           fConn('两路同时开工') +
           '<div class="flow-stack">' +
             fNode(tB, B, '并行子路 1',
-              swapped ? '独立设计覆盖物理工况与非法输入的边界测试' : '编写纯标准库核心实现与类型异常防御',
+              swapped ? '独立设计覆盖缺失值与异常格式的边界测试' : '编写纯标准库数据解析实现与异常拦截',
               swapped ? '发挥 Gemini 优势：场景覆盖与极端风险洞察' : '发挥 GPT 优势：严密类型防御与边界异常处理',
-              swapped ? '不写源码，专注构造驻点、负值、NaN、bool 等验收用例与未决风险。' : '严格拦截 bool、非有限实数与越界物理量，交付可直接运行的源码。') +
+              swapped ? '不写源码，专注构造空表、缺列、极端值与格式错误等验收用例。' : '按约定字段解析记录并拦截缺失列与非法类型，交付可直接运行的源码。') +
             fNode(tA, A, '并行子路 2',
-              swapped ? '编写纯标准库核心实现与类型异常防御' : '独立设计覆盖物理工况与非法输入的边界测试',
+              swapped ? '编写纯标准库数据解析实现与异常拦截' : '独立设计覆盖缺失值与异常格式的边界测试',
               swapped ? '发挥 GPT 优势：严密类型防御与边界异常处理' : '发挥 Gemini 优势：场景覆盖与极端风险洞察',
-              swapped ? '严格拦截 bool、非有限实数与越界物理量，交付可直接运行的源码。' : '不写源码，专注构造驻点、负值、NaN、bool 等验收用例与未决风险。') +
+              swapped ? '按约定字段解析记录并拦截缺失列与非法类型，交付可直接运行的源码。' : '不写源码，专注构造空表、缺列、极端值与格式错误等验收用例。') +
           '</div>' +
           fConn('收齐两份子成果<br>主会话合并实测') +
-          fNode('mid', A+' 主会话', '合并定稿', '把代码与用例跑通，吸收风险提示定稿', '优势：速度翻倍，且测试与实现互不带盲区', '实测通过才算完成，不靠静态看一眼就报通过。') +
+          fNode('mid', A+' 主会话', '合并定稿', '把代码与用例跑通，吸收风险提示定稿', '优势：两边同时推进，且测试与实现互不带盲区', '实测通过才算完成，不靠静态看一眼就报通过。') +
         '</div>',
       meta:{
-        open:'开场写明统一接口已定，GPT 负责代码实现、Gemini 负责边界测试，主会话合并实测（预计派发 2 次）。',
-        title:'Parallel · GPT · 实现动压换算函数 ｜ Parallel · Gemini · 设计动压换算边界用例',
-        recap:'纪要分列两路独立产物、主会话实测结果（13/13 通过）及采纳溢出拦截建议的理由，注明未追加追问。'
+        open:'开场写明统一接口已定，GPT 负责解析实现、Gemini 负责边界测试，主会话合并实测（预计派发 2 次）。',
+        title:'Parallel · GPT · 实现文献数据表解析函数 ｜ Parallel · Gemini · 设计缺失值与异常列测试',
+        recap:'纪要分列两路独立产物、主会话合并实测结果及采纳异常处理建议的理由，注明未追加追问。'
       },
-      exTitle:'开发一个函数',
-      ex:['按同一接口分别写实现和测试，收齐后合并运行。'],
-      cmd:'$dualscholar 用 Parallel 按这个接口写代码，同时设计边界测试。'
+      exTitle:'解析文献数据表',
+      ex:['按统一字段约定分别编写数据表解析脚本和缺失值测试，收齐后合并运行。'],
+      cmd:'$dualscholar 用 Parallel 按约定字段编写数据表解析脚本，同时设计缺失值与异常列测试。'
     };
   }
 
@@ -1017,20 +1017,20 @@ function buildFlow(modeKey, relayKind, parallelKind, swapped){
           fConn('分头进两个新房间') +
           '<div class="flow-stack">' +
             fNode(tA, A, '独立上下文 1',
-              swapped ? '写小脚本按离散步长模拟验算' : '从物理或数学定义列公式推导',
-              swapped ? '发挥 GPT 优势：程序模拟、试极端边界值' : '发挥 Gemini 优势：整体公式推导、构思完整方案',
-              swapped ? '换一套时间单位或步长，用程序独立算出一份结果。' : '从基本定义出发列出完整解析推导过程。') +
+              swapped ? '逐行汇总原始记录并独立复算指标' : '从定义与加权关系列式推导',
+              swapped ? '发挥 GPT 优势：逐行算细账、核极端边界值' : '发挥 Gemini 优势：整体关系推导、构思完整方案',
+              swapped ? '从原始分组记录逐行重算均值与误差，独立交出一份结果。' : '从基本定义出发列出总体指标与分组权重的完整推导。') +
             fNode(tB, B, '独立上下文 2',
-              swapped ? '从物理或数学定义列公式推导' : '写小脚本按离散步长模拟验算',
-              swapped ? '发挥 Gemini 优势：整体公式推导、构思完整方案' : '发挥 GPT 优势：程序模拟、试极端边界值',
-              swapped ? '不看任何代码输出，纯靠理论公式独立推一遍。' : '走另一条完全不同的计算路径，单独交一份卷。') +
+              swapped ? '从定义与加权关系列式推导' : '逐行汇总原始记录并独立复算指标',
+              swapped ? '发挥 Gemini 优势：整体关系推导、构思完整方案' : '发挥 GPT 优势：逐行算细账、核极端边界值',
+              swapped ? '不看逐行汇总结果，纯靠理论关系独立推一遍。' : '走另一条完全不同的统计路径，单独交一份卷。') +
           '</div>' +
           fConn('两份都收齐<br>才开封核对') +
-          fNode('mid', A+' 主会话', '核验定稿', '对照标准核验，或整份选用更优方案', '规则：开放方案可直接整份采用，不硬拼成四不像', '两条路线算出来一致才放心；一旦对不上，当场查清哪一步假设错了。') +
+          fNode('mid', A+' 主会话', '核验定稿', '对照标准核验，或整份选用更优方案', '规则：开放方案可直接整份采用，不硬拼成四不像', '两条路线算出来一致才放心；一旦对不上，当场查清哪一步口径错了。') +
         '</div>',
       meta:{
-        open:'开场交代两种独立解法分工（如解析推导 vs 数值复算），双方独立作答后再比对（预计派发 2 次）。',
-        title:'Parallel · Gemini · 按定义推导 ｜ Parallel · GPT · 换算单位独立复算',
+        open:'开场交代两种独立解法分工（如加权关系推导 vs 逐行数据复算），双方独立作答后再比对（预计派发 2 次）。',
+        title:'Parallel · Gemini · 按加权关系推导总体指标 ｜ Parallel · GPT · 逐行复算各组样本与均值',
         recap:'纪要列出两路算法、结果偏差及主会话采纳依据；若无分歧明确写“独立作答一致，未追加追问”。'
       },
       exTitle:'核对实验结果',
@@ -1081,7 +1081,7 @@ const INSTALL_CMDS = {
 
 const BRIEF_TEXT = "DualScholar V1.4.1 让 GPT 和 Gemini 在 Orca 里按任务分工。输入 $dualscholar 加任务，Auto 按目标和依赖分工，逐项核验证据，列出需要补查的部分。试试论文研究方案的三种分工 https://seven05723.github.io/dualscholar/#routing";
 
-const POST_TEXT = "我给 GPT 和 Gemini 做了一个可以在同一个对话里双向互补的开源 Skill，叫 DualScholar（V1.4.1）。\n\n读几十页长文档、看跨文件全局与自然成文想用 Gemini，写精确代码和死磕公式分母想用 GPT——现在留在你习惯的 Orca 对话里输入一句 `$dualscholar`，就能把两边优势接起来：\n- Auto 会逐项验收目标。要求先查证据再写讨论时，只完成查证就会提示还缺讨论段。\n- Relay 接力复核：前半段提炼长资料、后半段写代码，或一方只读挑错交还原主创定稿；\n- Parallel 互补并行 / 独立验算：既能按统一接口一边写核心实现、一边独立设计边界测试再合并实测，也能背靠背双解法验算；\n- Challenge 交叉质询：专门查隐藏前提与反例，数据不够就实话实说“还证明不了”。\n\n一行命令即可安装：curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash";
+const POST_TEXT = "我给 GPT 和 Gemini 做了一个可以在同一个对话里双向互补的开源 Skill，叫 DualScholar（V1.4.1）。\n\n读几十页长文档、看跨文件全局与自然成文想用 Gemini，写精确代码和死磕公式分母想用 GPT——现在留在你习惯的 Orca 对话里输入一句 `$dualscholar`，就能把两边优势接起来：\n- Auto 会逐项验收目标。要求先查文献论据再设计研究方案时，只完成查证就会提示还缺方案部分。\n- Relay 接力复核：前半段提炼长资料、后半段写代码，或一方只读挑错交还原主创定稿；\n- Parallel 互补并行 / 独立验算：既能按统一接口一边写核心实现、一边独立设计边界测试再合并实测，也能背靠背双解法验算；\n- Challenge 交叉质询：专门查隐藏前提与反例，数据不够就实话实说“还证明不了”。\n\n一行命令即可安装：curl -fsSL https://raw.githubusercontent.com/seven05723/dualscholar/main/install.sh | bash";
 
 function stripTags(html){
   return html.replace(/<br\s*\/?>/gi,'，').replace(/<[^>]+>/g,'');
@@ -1119,7 +1119,7 @@ function buildMarkdown(){
     '',
     '主会话理解目标，Python 控制器按依赖、角色能力和预算安排协作，最后对照证据验收。12 维模型能力档案采用经验偏好，尚无实测评分。',
     '',
-    '同一批文献，写论文方案用接力复核，比较方案用独立提案，检验论据用交叉质询。例如，要求「先判断减阻能否归因于翼梢小翼，再写一段讨论」时，双方先独立检查对照条件。即使归因已有结论，讨论段仍要单独验收。',
+    '同一批文献，写论文方案用接力复核，比较方案用独立提案，检验论据用交叉质询。例如，要求「查阅这批文献，先判断现有证据能否支持新方法更有效，再设计下一步研究方案」时，双方会先独立核查对照条件；即使文献判断已有结论，研究方案仍要单独验收。',
     '',
     '## Gemini 和 GPT 各有什么优势？',
     '',
@@ -1127,13 +1127,13 @@ function buildMarkdown(){
     '- **一次吃下长文档与多张图表**：擅长同时读完几十页实验报告、多篇文献与附录数据表，快速把分散在不同页的实验条件和参数挑出来。',
     '- **跨文件看全局，找漏掉的关联盲区**：审代码或看实验数据时，擅长从整体流程发现跨模块的边界遗漏，或样本比例暗中变化这类大方向陷阱。',
     '- **综合多方信息，写出自然连贯的长文**：擅长把零散的实验背景、文献依据和多组结果串成语气顺畅的论文讨论段。',
-    '- **多角度构思完整方案**：在方案设计初期，擅长从物理图像、宏观架构或不同研究路线给出成体系的备选方案。',
+    '- **多角度构思完整方案**：在方案设计初期，擅长从文献脉络、研究视角或不同方法路线给出成体系的备选方案。',
     '',
     '### GPT 的优势（严密逻辑 · 精确编码 · 死磕细节）',
     '- **精确写代码与复杂规则落地**：在多约束条件下编写数据处理脚本、状态机逻辑和自动化单元测试时，处理边界条件很严密。',
-    '- **死磕公式分母、单位与算术细账**：擅长逐行核对比较基准、物理量纲、有效数字和统计口径。',
+    '- **死磕公式分母、单位与算术细账**：擅长逐行核对比较基准、单位量纲、有效数字和统计口径。',
     '- **把问题变成最小测试或具体反例**：碰到疑似漏洞或争议结论时，擅长写出最小回归测试，或构造具体数字反例推翻错结论。',
-    '- **严格守住限制条件不跑题**：对“不外推未测工况”“只提问题清单，不改乱原文句子”这类禁区遵守得很稳。',
+    '- **严格守住限制条件不跑题**：对“只说明本样本结果，不外推未验证范围”“只提问题清单，不改乱原文句子”这类禁区遵守得很稳。',
     '',
     '注：以上是日常高频推荐搭配。在 DualScholar V1.4.1 中，两边的角色支持双向互换，谁都能当主创、谁都能做独立复核。',
     '',
@@ -1144,7 +1144,7 @@ function buildMarkdown(){
     '## 使用条件与实测范围',
     '',
     '- **运行环境**：macOS 版 Orca，需本机可用的 Codex (GPT)、Antigravity (Gemini) 与 Python 3.9+（仅用标准库）。',
-    '- **验收覆盖**：V1.4.1 通过 284 项离线测试。V1.4.0 已实测 GPT 与 Gemini 双向接力。V1.4.1 候选版 Alpha.6 已从 Gemini 窗口并行派发两路风洞数据盲审，并在本地补证后完成验收。',
+    '- **验收覆盖**：V1.4.1 通过 284 项离线测试。V1.4.0 已实测 GPT 与 Gemini 双向接力。V1.4.1 候选版 Alpha.6 已从 Gemini 窗口并行派发两路实验数据盲审并在本地补证后完成验收，正式版已从 Gemini 窗口实测起草后复核与交付确认。',
     '- **边界说明**：只交接获准的简报与指定文件只读副本，完整聊天留在原主会话；默认每项任务最多派发 6 次工作助手。通过 deliver 交付时，主会话用预览确认码确认写入，用文件摘要复验内容。权限约束依赖任务协议，不提供操作系统级沙箱。'
   ].join('\n') + '\n';
 }
